@@ -29,4 +29,29 @@
 ## Individual contributions
 | Member | Parts owned (code, experiments) |
 |---|---|
-| | |
+| | |## Known issue: 1b baseline does not match the official numbers (OWNER: 1b pair)
+
+1a is verified. Our 1a baseline on `economics` matches the official script exactly.
+1b is slightly off, so the way we build the 1b query text differs from the official one.
+
+| economics, 1b | Official | Ours |
+|---|---|---|
+| train (130 topics) | 0.0300 | 0.0324 |
+| dev (51 topics)    | 0.0463 | 0.0500 |
+
+Our 1b query is built in `src/run_experiment.py` as the (optionally HTML-stripped)
+query + " " + step_instruction. This was a guess from the data page.
+
+### How to fix it
+1. Find the official 1b query construction:
+   `grep -n "step" RETECO/starter_kit/official_baseline.py`
+   Check which fields are used (`step`, `step_instruction`, or both), the order
+   and separator, any cleaning, and how topics are filtered.
+2. Check topic counts (official: 130 train, 51 dev).
+3. Change the 1b query construction in `src/run_experiment.py` (and
+   `load_topics_1b` in `src/common.py` if the topics differ) to match it exactly.
+4. Rerun `configs/base_econ_1b_train.json` and `base_econ_1b_dev.json`.
+
+### Done when
+Our 1b numbers equal the official ones: 0.0300 (train) and 0.0463 (dev).
+Do not start 1b experiments before this is done.
