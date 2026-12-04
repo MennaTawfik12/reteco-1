@@ -1,7 +1,7 @@
 import argparse, csv, json, os, subprocess, time
 from common import *
 from retrievers import BM25
-from query_transforms import strip_html, identity
+from query_transforms import strip_html, identity, title_words
 
 p = argparse.ArgumentParser()
 p.add_argument("--config", required=True)
@@ -16,7 +16,11 @@ qrels = load_qrels(cfg["domain"], cfg["split"], cfg["subtrack"])
 if cfg["subtrack"] == "1a":
     topics = {t: transform(q) for t, q in load_topics_1a(cfg["domain"], cfg["split"])}
 else:
-    topics = {t: transform(q) + " " + s for t, q, s in load_topics_1b(cfg["domain"], cfg["split"])}
+    rows = load_topics_1b(cfg["domain"], cfg["split"])
+    if cfg.get("query_variant") == "t20_nolabel":
+        topics = {t: title_words(q, 20) + " " + s for t, q, s in rows}
+    else:
+        topics = {t: transform(q) + "\n\nStep: " + s for t, q, s in rows}
 
 run = retriever.search(topics)
 score = ndcg10(run, qrels)
