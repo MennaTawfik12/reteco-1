@@ -10,7 +10,12 @@ set_seed(cfg.get("seed", 42))
 
 transform = strip_html if cfg.get("strip_html") else identity
 corpus = load_corpus(cfg["domain"])
-retriever = BM25(corpus)
+if cfg.get("strip_html_documents", False):
+    corpus = {
+        doc_id: strip_html(text)
+        for doc_id, text in corpus.items()
+    }
+retriever = BM25(corpus, k1=cfg.get("k1", 0.9), b=cfg.get("b", 0.4))
 qrels = load_qrels(cfg["domain"], cfg["split"], cfg["subtrack"])
 
 if cfg["subtrack"] == "1a":

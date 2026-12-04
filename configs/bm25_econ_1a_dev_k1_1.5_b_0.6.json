@@ -1,0 +1,9 @@
+{
+  "name": "bm25_econ_1a_dev_k1_1.5_b_0.6",
+  "subtrack": "1a",
+  "domain": "economics",
+  "split": "dev",
+  "seed": 42,
+  "k1": 1.5,
+  "b": 0.6
+}

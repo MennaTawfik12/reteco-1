@@ -9,3 +9,16 @@
 2026-11-30 12:54:06,base_econ_1a_dev,1a,economics,dev,0.0467,87da1fc
 2026-11-30 12:56:28,base_econ_1b_train,1b,economics,train,0.0324,87da1fc
 2026-11-30 12:57:50,base_econ_1b_dev,1b,economics,dev,0.0500,87da1fc
+2026-12-04 21:54:09,bm25_econ_1a_dev_baseline,1a,economics,dev,0.0467,aee6b04
+2026-12-04 22:07:42,bm25_econ_1a_dev_k1_0.6,1a,economics,dev,0.0351,aee6b04
+2026-12-04 22:08:53,bm25_econ_1a_dev_k1_1.2,1a,economics,dev,0.0467,aee6b04
+2026-12-04 22:39:19,bm25_econ_1a_dev_k1_1.5,1a,economics,dev,0.0604,aee6b04
+2026-12-04 22:47:49,bm25_econ_1a_dev_k1_1.5_b_0.2,1a,economics,dev,0.0187,aee6b04
+2026-12-04 22:51:42,bm25_econ_1a_dev_k1_1.5_b_0.6,1a,economics,dev,0.0940,aee6b04
+2026-12-04 22:53:26,bm25_econ_1a_dev_k1_1.5_b_0.8,1a,economics,dev,0.1053,aee6b04
+2026-12-04 22:56:06,bm25_econ_1a_dev_k1_1.2_b_0.8,1a,economics,dev,0.0993,aee6b04
+2026-12-04 22:59:31,bm25_econ_1a_dev_k1_0.9_b_0.8,1a,economics,dev,0.0890,aee6b04
+2026-12-04 23:03:59,bm25_econ_1a_dev_k1_0.6_b_0.8,1a,economics,dev,0.0699,aee6b04
+2026-12-04 23:13:52,bm25_econ_1a_dev_k1_1.5_b_0.8_html,1a,economics,dev,0.1017,aee6b04
+2026-12-04 23:17:12,bm25_econ_1a_dev_k1_1.5_b_0.8_html,1a,economics,dev,0.1017,aee6b04
+2026-12-04 23:21:24,bm25_econ_1a_dev_k1_1.5_b_0.8_html,1a,economics,dev,0.1059,aee6b04
