@@ -1,0 +1,1 @@
+{"name": "q_t20_nolabel_econ_1b_dev", "subtrack": "1b", "domain": "economics", "split": "dev", "seed": 42, "query_variant": "t20_nolabel"}
