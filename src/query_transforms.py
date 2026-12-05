@@ -6,3 +6,6 @@ def strip_html(text):
 
 def identity(text):
     return text
+
+def normalize_whitespace(text):
+    return " ".join(str(text).split())

@@ -1,20 +1,33 @@
 import argparse, csv, json, os, subprocess, time
 from common import *
 from retrievers import BM25
-from query_transforms import strip_html, identity
-from dense_retriever import DenseE5
+from query_transforms import strip_html, normalize_whitespace, identity
+from dense_retriever import DenseE5, ChunkedDense
 p = argparse.ArgumentParser()
 p.add_argument("--config", required=True)
 cfg = json.load(open(p.parse_args().config))
 set_seed(cfg.get("seed", 42))
 
-transform = strip_html if cfg.get("strip_html") else identity
+def transform(text):
+    if cfg.get("strip_html", False):
+        text = strip_html(text)
+    if cfg.get("normalize_whitespace", False):
+        text = normalize_whitespace(text)
+    return text
 corpus = load_corpus(cfg["domain"])
-if cfg.get("strip_html_documents", False):
-    corpus = {
-        doc_id: strip_html(text)
-        for doc_id, text in corpus.items()
-    }
+
+if cfg.get("strip_html_documents", False) or cfg.get(
+    "normalize_whitespace_documents", False
+):
+    cleaned_corpus = {}
+    for doc_id, text in corpus.items():
+        if cfg.get("strip_html_documents", False):
+            text = strip_html(text)
+        if cfg.get("normalize_whitespace_documents", False):
+            text = normalize_whitespace(text)
+        cleaned_corpus[doc_id] = text
+    corpus = cleaned_corpus
+
 retriever_type = cfg.get("retriever", "bm25")
 
 if retriever_type == "bm25":
@@ -24,6 +37,16 @@ elif retriever_type == "e5":
         corpus,
         model_name=cfg.get("model_name", "intfloat/e5-small-v2"),
         batch_size=cfg.get("batch_size", 32),
+    )
+elif retriever_type in {"e5_chunked", "dense_chunked"}:
+    retriever = ChunkedDense(
+        corpus,
+        model_name=cfg.get("model_name", "intfloat/e5-small-v2"),
+        batch_size=cfg.get("batch_size", 32),
+        chunk_tokens=cfg.get("chunk_tokens", 450),
+        overlap_tokens=cfg.get("overlap_tokens", 64),
+        query_prefix=cfg.get("query_prefix", "query: "),
+        passage_prefix=cfg.get("passage_prefix", "passage: "),
     )
 else:
     raise ValueError(f"Unknown retriever: {retriever_type}")

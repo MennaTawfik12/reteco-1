@@ -1,0 +1,10 @@
+{
+  "name": "e5_econ_1a_train_raw",
+  "subtrack": "1a",
+  "domain": "economics",
+  "split": "train",
+  "seed": 42,
+  "retriever": "e5",
+  "model_name": "intfloat/e5-small-v2",
+  "batch_size": 32
+}

@@ -3,8 +3,7 @@ import json
 from common import load_corpus, load_qrels, load_topics_1a
 
 
-config = json.load(open("configs/e5_econ_1a_dev.json", encoding="utf-8"))
-config = json.load(open("configs/e5_econ_1a_dev_clean_query.json", encoding="utf-8"))
+config = json.load(open("configs/bm25_econ_1a_dev_k1_1.5_b_0.8.json", encoding="utf-8"))
 target_qid = "60625_152"
 
 corpus = {str(doc_id): text for doc_id, text in load_corpus(config["domain"]).items()}
