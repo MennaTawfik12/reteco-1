@@ -16,7 +16,10 @@ qrels = load_qrels(cfg["domain"], cfg["split"], cfg["subtrack"])
 if cfg["subtrack"] == "1a":
     topics = {t: transform(q) for t, q in load_topics_1a(cfg["domain"], cfg["split"])}
 else:
-    topics = {t: transform(q) + " " + s for t, q, s in load_topics_1b(cfg["domain"], cfg["split"])}
+    topics = {
+        t: transform(q) + "\n\nStep: " + s
+        for t, q, s in load_topics_1b(cfg["domain"], cfg["split"])
+    }
 
 run = retriever.search(topics)
 score = ndcg10(run, qrels)
