@@ -1,0 +1,9 @@
+{
+    "name": "r_econ_1b_k1_18_b_07_dev",
+    "subtrack": "1b",
+    "domain": "economics",
+    "split": "dev",
+    "seed": 42,
+    "k1": 1.8,
+    "b": 0.7
+}
