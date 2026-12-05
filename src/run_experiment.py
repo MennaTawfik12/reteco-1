@@ -2,7 +2,7 @@ import argparse, csv, json, os, subprocess, time
 from common import *
 from retrievers import BM25
 from query_transforms import strip_html, identity
-
+from dense_retriever import DenseE5
 p = argparse.ArgumentParser()
 p.add_argument("--config", required=True)
 cfg = json.load(open(p.parse_args().config))
@@ -15,7 +15,18 @@ if cfg.get("strip_html_documents", False):
         doc_id: strip_html(text)
         for doc_id, text in corpus.items()
     }
-retriever = BM25(corpus, k1=cfg.get("k1", 0.9), b=cfg.get("b", 0.4))
+retriever_type = cfg.get("retriever", "bm25")
+
+if retriever_type == "bm25":
+    retriever = BM25(corpus, k1=cfg.get("k1", 0.9), b=cfg.get("b", 0.4))
+elif retriever_type == "e5":
+    retriever = DenseE5(
+        corpus,
+        model_name=cfg.get("model_name", "intfloat/e5-small-v2"),
+        batch_size=cfg.get("batch_size", 32),
+    )
+else:
+    raise ValueError(f"Unknown retriever: {retriever_type}")
 qrels = load_qrels(cfg["domain"], cfg["split"], cfg["subtrack"])
 
 if cfg["subtrack"] == "1a":
