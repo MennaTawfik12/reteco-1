@@ -62,10 +62,8 @@ Each config records the model, split, and processing settings. The runner append
 
 ## Team contributions
 
-| Member | Contribution |
-|---|---|
-| Add team member | Add their code and experiment work |
+
 
 ## AI assistance
 
-AI assistance was used for coding guidance, debugging, and explanations of retrieval methods and evaluation. The team reviewed the code and results and is responsible for the final submission.
+AI assistance was used for coding guidance, debugging. The team reviewed the code and results and is responsible for the final submission.
