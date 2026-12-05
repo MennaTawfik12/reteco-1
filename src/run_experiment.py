@@ -2,7 +2,7 @@ import argparse, csv, json, os, subprocess, time
 from common import *
 from retrievers import BM25
 from query_transforms import strip_html, normalize_whitespace, identity
-from dense_retriever import DenseE5, ChunkedDense
+from dense_retriever import  ChunkedDense
 p = argparse.ArgumentParser()
 p.add_argument("--config", required=True)
 cfg = json.load(open(p.parse_args().config))
@@ -32,21 +32,19 @@ retriever_type = cfg.get("retriever", "bm25")
 
 if retriever_type == "bm25":
     retriever = BM25(corpus, k1=cfg.get("k1", 0.9), b=cfg.get("b", 0.4))
-elif retriever_type == "e5":
-    retriever = DenseE5(
-        corpus,
-        model_name=cfg.get("model_name", "intfloat/e5-small-v2"),
-        batch_size=cfg.get("batch_size", 32),
-    )
-elif retriever_type in {"e5_chunked", "dense_chunked"}:
+
+elif retriever_type == "dense_chunked":
     retriever = ChunkedDense(
         corpus,
-        model_name=cfg.get("model_name", "intfloat/e5-small-v2"),
+        model_name=cfg.get("model_name", "BAAI/bge-small-en-v1.5"),
         batch_size=cfg.get("batch_size", 32),
         chunk_tokens=cfg.get("chunk_tokens", 450),
         overlap_tokens=cfg.get("overlap_tokens", 64),
-        query_prefix=cfg.get("query_prefix", "query: "),
-        passage_prefix=cfg.get("passage_prefix", "passage: "),
+        query_prefix=cfg.get(
+         "query_prefix",
+         "Represent this sentence for searching relevant passages: ",
+        ),
+        passage_prefix=cfg.get("passage_prefix", ""),
     )
 else:
     raise ValueError(f"Unknown retriever: {retriever_type}")
