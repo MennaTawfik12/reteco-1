@@ -19,7 +19,16 @@ def load_corpus(domain):
     for d in _jsonl(os.path.join(_dir(domain), "documents.jsonl")):
         out[d.get("id", d.get("doc_id"))] = d["content"]
     return out
+def iter_corpus(domain):
+    """Yield (document_id, text) one document at a time."""
+    path = os.path.join(_dir(domain), "documents.jsonl")
 
+    with open(path, encoding="utf-8") as file:
+        for line in file:
+            if line.strip():
+                document = json.loads(line)
+                doc_id = document.get("id", document.get("doc_id"))
+                yield doc_id, document["content"]
 def load_topics_1a(domain, split):
     """[(topic_id, query_text)] -- topic id is the query id."""
     rows = _jsonl(os.path.join(_dir(domain), f"examples_{split}.jsonl"))
