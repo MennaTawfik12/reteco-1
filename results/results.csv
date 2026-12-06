@@ -37,3 +37,8 @@
 2026-12-05 22:24:50,e5_econ_1a_dev_chunked_clean,1a,economics,dev,0.0811,5950f56
 2026-12-05 23:18:22,bge_econ_1a_train_chunked_clean,1a,economics,train,0.1479,5950f56
 2026-12-05 23:34:17,bge_econ_1a_dev_chunked_clean,1a,economics,dev,0.1394,5950f56
+2026-12-06 01:16:49,bge_econ_1a_train_chunked_clean_bitcoin,1a,bitcoin,train,0.1495,a6837dc
+2026-12-06 01:26:42,bge_econ_1a_train_chunked_clean_cardano,1a,cardano,train,0.2260,a6837dc
+2026-12-06 01:44:36,bge_econ_1a_train_chunked_clean_economics,1a,economics,train,0.1479,a6837dc
+2026-12-06 02:15:57,bge_econ_1a_train_chunked_clean_genealogy,1a,genealogy,train,0.2598,a6837dc
+2026-12-06 03:39:38,bge_econ_1a_train_chunked_clean_history,1a,history,train,0.2151,a6837dc
