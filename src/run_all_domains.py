@@ -32,13 +32,33 @@ def read_rows():
     with results_path.open(newline="", encoding="utf-8") as file:
         return list(csv.reader(file))
 
-previous_row_count = len(read_rows())
+def get_saved_scores():
+    scores = {}
+    for row in read_rows():
+        if len(row) < 6:
+            continue
+        domain = row[3]
+        expected_name = f"{base_config['name']}_{domain}"
+        if (
+            domain in domains
+            and row[1] == expected_name
+            and row[2] == base_config["subtrack"]
+            and row[4] == base_config["split"]
+        ):
+            scores[domain] = float(row[5])
+    return scores
+
+scores_by_domain = get_saved_scores()
+print(f"Already completed: {len(scores_by_domain)} of {len(domains)} domains")
 
 print(f"Running {base_config['name']} on {len(domains)} domains")
 print(f"Split: {base_config['split']}")
 
 with tempfile.TemporaryDirectory() as temp_dir:
     for domain in domains:
+        if domain in scores_by_domain:
+            print(f"\nSkipping {domain}: result is already saved")
+            continue
         run_config = dict(base_config)
         run_config["domain"] = domain
         run_config["name"] = f"{base_config['name']}_{domain}"
@@ -61,22 +81,14 @@ with tempfile.TemporaryDirectory() as temp_dir:
             check=True,
         )
 
-new_rows = read_rows()[previous_row_count:]
-scores = [
-    float(row[5])
-    for row in new_rows
-    if len(row) >= 6
-    and row[1].startswith(f"{base_config['name']}_")
-    and row[4] == base_config["split"]
-]
+scores_by_domain = get_saved_scores()
+missing = [domain for domain in domains if domain not in scores_by_domain]
 
-if len(scores) != len(domains):
-    raise RuntimeError(
-        f"Expected {len(domains)} new scores, found {len(scores)}. "
-        "Check results/results.csv."
-    )
+if missing:
+    print(f"Still missing results for: {', '.join(missing)}")
+    raise SystemExit(1)
 
-macro_score = sum(scores) / len(scores)
+macro_score = sum(scores_by_domain.values()) / len(domains)
 print(f"\nMacro-average nDCG@10 across {len(domains)} domains: {macro_score:.4f}")
 
 summary_path = ROOT / "results" / "domain_macro_summary.csv"

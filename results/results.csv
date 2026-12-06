@@ -42,3 +42,16 @@
 2026-12-06 01:44:36,bge_econ_1a_train_chunked_clean_economics,1a,economics,train,0.1479,a6837dc
 2026-12-06 02:15:57,bge_econ_1a_train_chunked_clean_genealogy,1a,genealogy,train,0.2598,a6837dc
 2026-12-06 03:39:38,bge_econ_1a_train_chunked_clean_history,1a,history,train,0.2151,a6837dc
+2026-12-06 16:42:55,bge_econ_1a_train_chunked_clean_hsm,1a,hsm,train,0.2598,278316f
+2026-12-06 16:45:51,bge_econ_1a_train_chunked_clean_iota,1a,iota,train,0.2399,278316f
+2026-12-06 16:53:04,bge_econ_1a_train_chunked_clean_law,1a,law,train,0.2560,278316f
+2026-12-06 17:04:09,bge_econ_1a_train_chunked_clean_monero,1a,monero,train,0.2021,278316f
+2026-12-06 17:31:00,bge_econ_1a_train_chunked_clean_politics,1a,politics,train,0.3285,278316f
+2026-12-06 17:35:40,bge_econ_1a_train_chunked_clean_quant,1a,quant,train,0.1571,278316f
+2026-12-06 17:59:32,bge_econ_1a_train_chunked_clean_travel,1a,travel,train,0.2320,278316f
+2026-12-06 18:06:06,bge_econ_1a_train_chunked_clean_workplace,1a,workplace,train,0.2574,278316f
+2026-12-06 18:27:51,bge_econ_1a_dev_chunked_clean_bitcoin,1a,bitcoin,dev,0.1658,278316f
+2026-12-06 18:36:24,bge_econ_1a_dev_chunked_clean_cardano,1a,cardano,dev,0.1831,278316f
+2026-12-06 18:52:27,bge_econ_1a_dev_chunked_clean_economics,1a,economics,dev,0.1394,278316f
+2026-12-06 19:19:23,bge_econ_1a_dev_chunked_clean_genealogy,1a,genealogy,dev,0.3096,278316f
+2026-12-06 20:52:38,bge_econ_1a_dev_chunked_clean_history,1a,history,dev,0.2440,278316f
