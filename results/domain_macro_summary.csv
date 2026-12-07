@@ -1,3 +1,4 @@
 timestamp,experiment,split,domains,macro_nDCG@10
 2026-12-06 18:06:07,bge_econ_1a_train_chunked_clean,train,13,0.2255
 2026-12-07 01:31:50,bge_econ_1a_dev_chunked_clean,dev,13,0.2641
+2026-12-07 02:35:40,bm25_official_1a_train,train,13,0.1075
