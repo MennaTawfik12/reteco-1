@@ -1,0 +1,10 @@
+{
+  "name": "bm25_tuned_1a_train",
+  "subtrack": "1a",
+  "domain": "economics",
+  "split": "train",
+  "seed": 42,
+  "retriever": "bm25",
+  "k1": 1.5,
+  "b": 0.8
+}
