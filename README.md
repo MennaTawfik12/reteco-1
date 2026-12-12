@@ -215,8 +215,7 @@ Other scripts in `src/` are exploration helpers and are not needed for any repor
 > We used AI tools for suggesting ideas for the experiment design, debugging errors , and where to look for models . We did not use AI for experiment the models ,compare them ,and understand what each model do . All code and results were run, checked and understood by the team members, who are responsible for everything in this repository.
  
 ## 11. Individual contributions
-| Member | Parts owned |
-|Rodina Essam |BM25 , Tuned BM25, and error analysis |
-|Menna Allah Tawfik | explore E5 , BGE , and Tuned BGE|
-| | |
- 
+| Member | Parts owned (code, experiments) |
+|---|---|
+| Rodina Essam | Official BM25 baseline and tuned BM25 (`src/retrievers.py`, `configs/bm25_*`): reproduction of the official baseline, the `k1`/`b` parameter sweep and the HTML-stripping variants on economics, and the all-domain BM25 runs. |
+| Menna Allah Tawfik | Dense retrieval (`src/dense_retriever.py`, `configs/bge_*`): E5 exploration (`intfloat/e5-small-v2`, not selected), chunked BGE-small, the choice of chunk size, document cleaning and query prefix, and the all-domain BGE runs. |
