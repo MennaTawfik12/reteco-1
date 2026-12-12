@@ -1,17 +1,19 @@
 # RETECO 1a Results: Economics
 
-Metric: macro-averaged nDCG@10. Higher is better. Train has 58 topics; dev has 25.
+This file reports economics-domain results. The train split has 58 topics; the dev split has 25. Higher nDCG@10 is better.
 
 ## Main comparison
 
-| System | Train | Dev | Notes |
+| System | Train nDCG@10 | Dev nDCG@10 | Notes |
 |---|---:|---:|---|
 | Official BM25 (`k1=0.9`, `b=0.4`) | 0.0382 | 0.0467 | Reproduced official baseline |
-| Selected BM25 (`k1=1.5`, `b=0.8`) | 0.0917 | 0.1053* | BM25 parameter comparison |
+| Selected BM25 (`k1=1.5`, `b=0.8`) | 0.0917 | 0.1053* | Same BM25 method with tuned parameters |
 | E5, chunked and cleaned | 0.0715 | 0.0811 | Earlier candidate; not selected |
 | **BGE-small-en-v1.5, chunked and cleaned** | **0.1479** | **0.1394** | Selected advanced system |
 
-\* BM25 settings were explored on dev before the train comparison. Treat this dev value as exploratory. The chosen BGE setup was evaluated on train first, then checked on dev.
+\* BM25 settings were explored on dev before the train comparison. Treat this dev value as exploratory. The selected BGE configuration was evaluated on train and then checked on dev.
+
+For results across all 13 domains, including per-domain scores and query-level examples, see [`error_analysis.md`](error_analysis.md).
 
 ## Other recorded experiments
 
@@ -32,7 +34,7 @@ Metric: macro-averaged nDCG@10. Higher is better. Train has 58 topics; dev has 2
 | 1.5 | 0.8 | Strip HTML from query | 0.1017 |
 | 1.5 | 0.8 | Strip HTML from documents | 0.1059 |
 
-The HTML-document result is only 0.0006 above raw text. The runs that reused a config name are preserved in the CSV; use the config and timestamp to distinguish them.
+The HTML-document result is 0.0006 above the raw-text result. Some runs reused a config name; `results/results.csv` retains their timestamps.
 
 ### BM25 train checks
 
@@ -45,16 +47,31 @@ The HTML-document result is only 0.0006 above raw text. The runs that reused a c
 
 ### E5 candidate checks
 
-| E5 configuration | Train | Dev |
+| E5 configuration | Train nDCG@10 | Dev nDCG@10 |
 |---|---:|---:|
 | Raw | 0.0678 | 0.0712 |
 | Chunked | 0.0778 | — |
 | Chunked and cleaned | 0.0715 | 0.0811 |
 
+### BGE ablations (economics train only)
+
+Each run changes one setting from the BGE reference. These results cover economics train only; they do not establish how the settings behave across all domains.
+
+| Configuration | Train nDCG@10 | Difference from reference |
+|---|---:|---:|
+| Reference: 450-token chunks, HTML stripped, query prefix used | 0.1479 | — |
+| No query prefix | 0.1471 | -0.0008 |
+| No document HTML stripping | 0.1482 | +0.0003 |
+| 256-token chunks | 0.1435 | -0.0044 |
+
+The query-prefix and HTML-stripping results are nearly unchanged on this split. The smaller chunks scored slightly lower.
+
 ## Query-level inspection example
 
-Query `60625_152` asks whether an expansion must end in a recession. Eight documents are marked relevant in the qrels. BM25 retrieved all eight within 1,000 results (best judged relevant rank 21); BGE retrieved five (best judged relevant rank 28). Neither placed a judged relevant document in the top 10. Both ranked an apparently relevant but unjudged document first. This example illustrates that the qrels may not cover every document a human considers relevant; the official scores still use the supplied qrels unchanged.
+Query `60625_152` asks whether an economic expansion must end in a recession. The retrieval system received the full query text, including its contextual paragraphs; the sentence above is only a short description.
+
+The qrels mark eight documents as relevant. The selected tuned BM25 run (`k1=1.5`, `b=0.8`) retrieved all eight within its top 1,000 results, with the first at rank 21. BGE retrieved five, with the first at rank 28. Neither system placed a judged-relevant document in the top 10. Both ranked an unjudged document first. “Unjudged” means the qrels do not provide a relevance label; it does not necessarily mean the document is irrelevant.
 
 ## Full run record
 
-`results/results.csv` retains timestamps and scores for all experiment runs, including exploratory runs and E5. This summary is a compact, readable view of the selected comparisons.
+`results/results.csv` retains timestamps and scores for experiment runs, including exploratory experiments, E5, and the BGE ablations. The corresponding experiment configs are in `configs/`.
