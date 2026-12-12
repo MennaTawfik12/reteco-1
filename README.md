@@ -1,83 +1,222 @@
 # RETECO Task 1a: Document Retrieval
-
-This repository contains our work on RETECO Track 1a. Given a query, the system ranks documents by relevance. Our team handled Task 1a; the other pair worked on Task 1b.
-
-## Dataset and evaluation
-
-We evaluated on all 13 RETECO Track 1a domains. We report nDCG@10, which rewards relevant documents appearing higher in the ranking. The macro-average is calculated by averaging the 13 domain scores.
-
-## Retrieval systems
-
-### Official BM25 baseline
-
-BM25 is a lexical retrieval method. It ranks documents using query words that also appear in the document. It gives more weight to informative words and accounts for how often a word appears and how long the document is. We used RETECO's official BM25 implementation and default settings: `k1=0.9`, `b=0.4`.
-
-### Tuned BM25
-
-This is the same BM25 method with different parameter values: `k1=1.5`, `b=0.8`. Changing these values changes how strongly BM25 responds to repeated query terms and document length. It is a tuned version of the baseline, not a separate retrieval method.
-
-### Chunked BGE
-
-BGE is a dense, semantic retrieval model (`BAAI/bge-small-en-v1.5`). It turns the query and document text into vectors, then ranks documents by vector similarity. This can match related meanings even when the query and document use different words.
-
-Long documents are split into chunks of 450 tokens with 64-token overlap. BGE scores each chunk, and the document receives the score of its best-matching chunk. We strip HTML and normalize whitespace before retrieval. BGE searches the full domain collection; it does not rerank BM25 results.
-
-## Results
-
-Macro-average nDCG@10 across all 13 domains:
-
+ 
+SemEval-2027 Task 1 (RETECO, reasoning-oriented retrieval), sub-track **1a**.
+Given a query, the system ranks the documents of a domain collection by relevance.
+ 
+This is the **1a branch** (`task1a-bm25-experiments`) of our team repository. Our team split the work: one pair handled Task 1a (this branch), the other pair handled Task 1b (branch `1b-rank`). The `main` branch holds only the shared starting code.
+ 
+| Item | Value |
+|---|---|
+| Team name (as registered) | Semantic 02-24-03403 |
+| Dataset version | RETECO-SemEval2027 v1.1 |
+| Starter kit commit | `7ee8acf`|
+ 
+```bash
+git clone https://github.com/MennaTawfik12/reteco-1.git
+cd reteco-1
+git checkout task1a-bm25-experiments
+```
+ 
+## 1. Summary of results
+ 
+Macro-average nDCG@10 over all 13 domains (official metric):
+ 
 | System | Train | Dev |
 |---|---:|---:|
-| Official BM25 (`k1=0.9`, `b=0.4`) | 0.1075 | 0.1147 |
+| Official BM25 baseline (`k1=0.9`, `b=0.4`) | 0.1075 | 0.1147 |
 | Tuned BM25 (`k1=1.5`, `b=0.8`) | 0.1632 | 0.1803 |
-| Chunked BGE | 0.2255 | **0.2641** |
-
-BGE had the highest score on both splits. Tuning BM25 improved its scores over the official settings.
-
-## Error analysis
-
-The quantitative and qualitative dev-set analysis is in [`results/error_analysis.md`](results/error_analysis.md). It compares per-domain nDCG@10, MRR, and Recall@10, counts BGE wins and losses against tuned BM25, and shows two query-level examples with retrieved text and qrel grades. Rebuild it from the saved runs with:
-
+| **Chunked BGE-small (`BAAI/bge-small-en-v1.5`)** | **0.2255** | **0.2641** |
+ 
+The official BM25 numbers match the organizers' published reference values, which checks our data loading and scoring pipeline. Chunked BGE is about 2.3x the official baseline on dev.
+ 
+**Pilot domain.** We chose the BM25 parameters and the dense-model setup while experimenting on the `economics` domain (train and dev), so economics dev is not a clean held-out set. For a comparison that excludes it, here is the dev macro over the remaining 12 domains, computed from the per-domain dev scores in [`results/error_analysis.md`](results/error_analysis.md):
+ 
+| System | Dev macro, 13 domains | Dev macro, 12 domains (without economics) |
+|---|---:|---:|
+| Official BM25 | 0.1147 | 0.1204 |
+| Tuned BM25 | 0.1803 | 0.1866 |
+| Chunked BGE-small | 0.2641 | 0.2745 |
+ 
+The ranking of systems is the same either way.
+ 
+Per-domain scores are in `results/results.csv` and the per-domain table of `results/error_analysis.md`. Macro scores of every full run are in `results/domain_macro_summary.csv`.
+ 
+## 2. Systems
+ 
+### Official BM25 baseline
+ 
+BM25 is a lexical retrieval method: it scores a document by the query words it contains, giving more weight to rarer words and accounting for term frequency and document length. We use the organizers' official BM25 implementation and default settings (`k1=0.9`, `b=0.4`). The code in `src/retrievers.py` is adapted from the official starter kit and marked as such.
+ 
+### Tuned BM25
+ 
+The same BM25 method with different parameters, `k1=1.5` and `b=0.8`, which change how strongly scores respond to repeated query terms and to document length. The values were selected in a sweep on economics (see `results/summary.md`).
+ 
+### Chunked BGE (main system)
+ 
+BGE (`BAAI/bge-small-en-v1.5`) is a dense retrieval model: it maps the query and the text into vectors and ranks by similarity, so related meanings can match even when the words differ.
+ 
+- Documents are split into chunks of **450 tokens with 64-token overlap**; each chunk is embedded and the document gets the score of its best chunk.
+- HTML is stripped and whitespace normalized in queries and documents.
+- The query uses BGE's retrieval prefix (`Represent this sentence for searching relevant passages: `).
+- BGE searches the full collection of each domain. It does not rerank BM25 results.
+ 
+Implementation: `src/dense_retriever.py`.
+ 
+## 3. Ablations (BGE, economics train only)
+ 
+Each row changes exactly one setting of the reference configuration.
+ 
+| Configuration | Train nDCG@10 | Difference from reference |
+|---|---:|---:|
+| Reference: 450-token chunks, HTML stripped, query prefix | 0.1479 | n/a |
+| No query prefix | 0.1471 | -0.0008 |
+| No HTML stripping of documents | 0.1482 | +0.0003 |
+| 256-token chunks | 0.1435 | -0.0044 |
+ 
+These runs cover one domain and one split (58 topics), each with a single run, so differences of this size should not be read as real effects. We did not run them on all domains, and we did not ablate chunking itself or the model size.
+ 
+## 4. Error analysis
+ 
+The dev-set analysis is in [`results/error_analysis.md`](results/error_analysis.md). It covers all 13 dev domains (519 topics) and includes per-domain nDCG@10, MRR and Recall@10, how often BGE beats or loses to tuned BM25 per topic, and two query-level examples with retrieved text and relevance grades. Documents missing from the qrels are treated as unjudged, not as irrelevant. To rebuild it, run the three dev runs listed in Section 7 first (the script reads their saved run files), then:
+ 
 ```bash
 python src/error_analysis.py
 ```
-
-The report treats documents missing from qrels as unjudged and notes that BM25 settings were explored on economics dev.
-
-## Reproducing the runs
-
-Use Python 3.12 and Java 21. From Git Bash in the project folder:
-
+ 
+## 5. Environment
+ 
+Tested with Python 3.12 and Java 21 (pyserini needs Java).
+GPU: RTX 4060 with 16 RAM 
+ 
 ```bash
-py -3.12 -m venv .venv312
-source .venv312/Scripts/activate
+# 1. Python environment (Linux/macOS)
+python3.12 -m venv .venv
+source .venv/bin/activate
+#    Windows Git Bash:   py -3.12 -m venv .venv  &&  source .venv/Scripts/activate
+#    Windows PowerShell: py -3.12 -m venv .venv  &&  .venv\Scripts\Activate.ps1
+ 
+# 2. Java 21
+#    Ubuntu/Debian: sudo apt install openjdk-21-jdk
+#    macOS:         brew install openjdk@21
+#    Windows:       winget install EclipseAdoptium.Temurin.21.JDK
+#    Make sure JAVA_HOME is set and `java -version` reports 21.
+ 
+# 3. Starter kit (official BM25 code and requirements), pinned to the commit we used
+git clone https://github.com/DataScienceUIBK/RETECO.git
+git -C RETECO checkout 7ee8acf
 pip install -r RETECO/starter_kit/requirements.txt
-pip install pytrec-eval-terrier
+#    Windows only: if pytrec_eval fails to build, install the requirements without the
+#    pytrec_eval line, then run: pip install pytrec-eval-terrier
+ 
+# 4. Extra packages used by the dense retriever and the scripts
+pip install sentence-transformers tqdm numpy "huggingface_hub[cli]"
 ```
-
-Download the dataset if it is not already in `reteco_data/`:
-
+ 
+`requirements-lock.txt` lists the exact package versions from our Windows machine, for reference. It contains Windows-only packages and a CUDA-specific torch build, so install with the steps above, not with `pip install -r requirements-lock.txt`.
+ 
+A GPU is strongly recommended for the BGE runs. They also run on CPU, but much more slowly.
+ 
+### Data
+ 
 ```bash
 hf download DataScience-UIBK/RETECO-SemEval2027 --repo-type dataset --local-dir reteco_data
 ```
-
-Run the 1a experiments across all domains:
-
+ 
+The data must be in `reteco_data/` at the repository root (`run_all_domains.py` expects `reteco_data/track1_tempo/<domain>/`). The macro scores need all 13 domains.
+ 
+## 6. Quick check (about a few minutes)
+ 
+This only needs the economics data and Java. It reproduces the official baseline on one domain:
+ 
 ```bash
-python src/run_all_domains.py --config configs/bm25_official_1a_train.json
-python src/run_all_domains.py --config configs/bm25_official_1a_dev.json
-python src/run_all_domains.py --config configs/bm25_tuned_1a_train.json
-python src/run_all_domains.py --config configs/bm25_tuned_1a_dev.json
-python src/run_all_domains.py --config configs/bge_econ_1a_train_chunked_clean.json
-python src/run_all_domains.py --config configs/bge_econ_1a_dev_chunked_clean.json
+hf download DataScience-UIBK/RETECO-SemEval2027 --repo-type dataset --local-dir reteco_data --include "track1_tempo/economics/*"
+python src/run_experiment.py --config configs/base_econ_1a_train.json   # expected nDCG@10: 0.0382
+python src/run_experiment.py --config configs/base_econ_1a_dev.json     # expected nDCG@10: 0.0467
 ```
-
-Per-domain scores are recorded in `results/results.csv`; macro-average scores are recorded in `results/domain_macro_summary.csv`. The all-domain runner skips domains that already have saved results.
-
-## Notes on the results
-
-We explored BM25 settings on the economics dev split earlier in the project. Therefore, the dev results should be presented with that history disclosed; dev was not a completely untouched split during experimentation.
-
-## AI assistance
-
-An AI assistant helped giving ideas and debug code. The team reviewed the code and reported results.
+ 
+If you ran the quick check, download the full dataset (Section 5) before the full runs.
+ 
+## 7. Reproducing the full results
+ 
+The repository includes the logs of our own runs (`results/results.csv`, `results/domain_macro_summary.csv`). `run_all_domains.py` skips every domain that already has a row in `results.csv`, so on a fresh clone it would skip everything. Move our logs aside first, so that all runs are recomputed:
+ 
+```bash
+mkdir -p results/committed
+mv results/results.csv results/domain_macro_summary.csv results/committed/
+```
+ 
+Then run the six experiments (each runs all 13 domains and prints the macro score at the end; run files are written to `runs/`, which is not committed):
+ 
+```bash
+python src/run_all_domains.py --config configs/bm25_official_1a_train.json   # expect 0.1075
+python src/run_all_domains.py --config configs/bm25_official_1a_dev.json     # expect 0.1147
+python src/run_all_domains.py --config configs/bm25_tuned_1a_train.json      # expect 0.1632
+python src/run_all_domains.py --config configs/bm25_tuned_1a_dev.json        # expect 0.1803
+python src/run_all_domains.py --config configs/bge_econ_1a_train_chunked_clean.json   # expect 0.2255
+python src/run_all_domains.py --config configs/bge_econ_1a_dev_chunked_clean.json     # expect 0.2641
+```
+ 
+(The `econ` in the BGE config names is historical: the runner applies the config to every domain.)
+ 
+Ablations (economics train, Section 3):
+ 
+```bash
+python src/run_experiment.py --config configs/bge_econ_1a_train_chunked_clean.json                   # reference, expect 0.1479
+python src/run_experiment.py --config configs/bge_ablation_no_query_prefix_econ_1a_train.json        # expect 0.1471
+python src/run_experiment.py --config configs/bge_ablation_no_html_strip_econ_1a_train.json          # expect 0.1482
+python src/run_experiment.py --config configs/bge_ablation_chunk256_econ_1a_train.json               # expect 0.1435
+```
+ 
+Finally, rebuild the error analysis (needs the three dev runs above):
+ 
+```bash
+python src/error_analysis.py
+```
+ 
+**Seeds and determinism.** Retrieval has no random component; the configs record `seed: 42` for completeness. Scores may differ in the last decimal place on different hardware because of floating-point differences in the embedding step. 
+ 
+### Repository layout
+ 
+| Path | Content |
+|---|---|
+| `src/run_experiment.py` | Runs one config on one domain, writes a TREC run file and a row in `results/results.csv` |
+| `src/run_all_domains.py` | Runs one config on all 13 domains and writes the macro score |
+| `src/retrievers.py` | Official BM25 (adapted from the starter kit) |
+| `src/dense_retriever.py` | Chunked dense retrieval with BGE |
+| `src/common.py`, `src/query_transforms.py` | Data loading, scoring, HTML stripping and whitespace normalization |
+| `src/error_analysis.py` | Builds `results/error_analysis.md` from saved dev runs |
+| `configs/` | One JSON per experiment; `configs/bge_ablation_*` are the ablations |
+| `results/` | `results.csv` (append-only run log), `domain_macro_summary.csv`, `summary.md` (economics pilot experiments), `error_analysis.md` |
+ 
+Other scripts in `src/` are exploration helpers and are not needed for any reported result. `results/results.csv` is an append-only log, so some config names appear more than once; use the timestamp and the macro summary to identify the final runs.
+ 
+## 8. Limitations
+ 
+- BM25 parameters and the BGE setup were chosen on the economics pilot domain; economics dev is therefore exploratory.
+- The ablations cover one domain and one split, with a single run each.
+- Only `bge-small-en-v1.5` was evaluated on all domains; we did not test larger models or hybrid (lexical plus dense) retrieval.
+- Test-set predictions for the official leaderboard are not part of this branch yet.
+## 9. Third-party resources
+ 
+| Resource | Use | Source |
+|---|---|---|
+| RETECO dataset v1.1 and starter kit (commit `7ee8acf`) | Data, official BM25 baseline, scoring reference | https://github.com/DataScienceUIBK/RETECO and https://huggingface.co/datasets/DataScience-UIBK/RETECO-SemEval2027 |
+| **TODO:** RETECO task overview paper | Task description | cite when available |
+| Pyserini / Lucene | BM25 index and search | Lin et al., SIGIR 2021 |
+| BM25 | Lexical ranking function | Robertson and Zaragoza, 2009 |
+| `BAAI/bge-small-en-v1.5` | Dense retrieval model | Xiao et al., 2023 (C-Pack / BGE) |
+| sentence-transformers | Running the dense model | Reimers and Gurevych, EMNLP 2019 |
+| pytrec_eval | nDCG@10, MRR and Recall@10 | Van Gysel and de Rijke, SIGIR 2018 |
+| E5 (exploratory only, not selected) | Early comparison in `results/summary.md` |intfloat/e5-small-v2; Wang et al., 2022|
+ 
+**TODO:** double-check each citation's full bibliographic details before using them in the paper.
+ 
+## 10. AI assistance declaration
+> We used AI tools for suggesting ideas for the experiment design, debugging errors , and where to look for models . We did not use AI for experiment the models ,compare them ,and understand what each model do . All code and results were run, checked and understood by the team members, who are responsible for everything in this repository.
+ 
+## 11. Individual contributions
+| Member | Parts owned |
+|Rodina Essam |BM25 , Tuned BM25, and error analysis |
+|Menna Allah Tawfik | explore E5 , BGE , and Tuned BGE|
+| | |
+ 
