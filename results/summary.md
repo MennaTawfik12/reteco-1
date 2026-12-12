@@ -45,7 +45,7 @@ The HTML-document result is 0.0006 above the raw-text result. Some runs reused a
 | 1.5 | 0.8 | **0.0917** |
 | 1.5 | 1.0 | 0.0902 |
 
-### E5 candidate checks
+ ### Exploratory E5 model (not selected)
 
 | E5 configuration | Train nDCG@10 | Dev nDCG@10 |
 |---|---:|---:|
