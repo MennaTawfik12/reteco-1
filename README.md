@@ -9,7 +9,7 @@ This is the **1a branch** (`task1a-bm25-experiments`) of our team repository. Ou
 |---|---|
 | Team name (as registered) | Semantic 02-24-03403 |
 | Dataset version | RETECO-SemEval2027 v1.1 |
-| Starter kit commit | `7ee8acf`|
+| Starter kit commit | `7ee8acf` |
  
 ```bash
 git clone https://github.com/MennaTawfik12/reteco-1.git
@@ -86,7 +86,9 @@ python src/error_analysis.py
 ## 5. Environment
  
 Tested with Python 3.12 and Java 21 (pyserini needs Java).
-GPU: RTX 4060 with 16 RAM 
+ 
+- Hardware: NVIDIA RTX 4060 GPU, 16 GB RAM, Windows. **TODO:** add the CPU model and Windows version.
+- Runtime of the full runs (all 13 domains): **TODO:** measure and state it for the BM25 runs and for the BGE runs.
  
 ```bash
 # 1. Python environment (Linux/macOS)
@@ -124,7 +126,7 @@ hf download DataScience-UIBK/RETECO-SemEval2027 --repo-type dataset --local-dir 
  
 The data must be in `reteco_data/` at the repository root (`run_all_domains.py` expects `reteco_data/track1_tempo/<domain>/`). The macro scores need all 13 domains.
  
-## 6. Quick check (about a few minutes)
+## 6. Quick check (economics only)
  
 This only needs the economics data and Java. It reproduces the official baseline on one domain:
  
@@ -173,7 +175,7 @@ Finally, rebuild the error analysis (needs the three dev runs above):
 python src/error_analysis.py
 ```
  
-**Seeds and determinism.** Retrieval has no random component; the configs record `seed: 42` for completeness. Scores may differ in the last decimal place on different hardware because of floating-point differences in the embedding step. 
+**Seeds and determinism.** Retrieval has no random component; the configs record `seed: 42` for completeness. Scores may differ in the last decimal place on different hardware because of floating-point differences in the embedding step.
  
 ### Repository layout
  
@@ -185,17 +187,21 @@ python src/error_analysis.py
 | `src/dense_retriever.py` | Chunked dense retrieval with BGE |
 | `src/common.py`, `src/query_transforms.py` | Data loading, scoring, HTML stripping and whitespace normalization |
 | `src/error_analysis.py` | Builds `results/error_analysis.md` from saved dev runs |
-| `configs/` | One JSON per experiment; `configs/bge_ablation_*` are the ablations |
+| `configs/` | One JSON per final experiment; `configs/bge_ablation_*` are the ablations |
+| `configs/exploration/` | Early BM25 sweep and pilot configs |
+| `scripts/exploration/` | Data-exploration helpers; not needed for any reported result |
 | `results/` | `results.csv` (append-only run log), `domain_macro_summary.csv`, `summary.md` (economics pilot experiments), `error_analysis.md` |
  
-Other scripts in `src/` are exploration helpers and are not needed for any reported result. `results/results.csv` is an append-only log, so some config names appear more than once; use the timestamp and the macro summary to identify the final runs.
+`results/results.csv` is an append-only log, so some config names appear more than once; use the timestamp and the macro summary to identify the final runs.
  
 ## 8. Limitations
  
 - BM25 parameters and the BGE setup were chosen on the economics pilot domain; economics dev is therefore exploratory.
 - The ablations cover one domain and one split, with a single run each.
 - Only `bge-small-en-v1.5` was evaluated on all domains; we did not test larger models or hybrid (lexical plus dense) retrieval.
+- No significance test is reported for the BGE vs BM25 difference.
 - Test-set predictions for the official leaderboard are not part of this branch yet.
+ 
 ## 9. Third-party resources
  
 | Resource | Use | Source |
@@ -207,15 +213,20 @@ Other scripts in `src/` are exploration helpers and are not needed for any repor
 | `BAAI/bge-small-en-v1.5` | Dense retrieval model | Xiao et al., 2023 (C-Pack / BGE) |
 | sentence-transformers | Running the dense model | Reimers and Gurevych, EMNLP 2019 |
 | pytrec_eval | nDCG@10, MRR and Recall@10 | Van Gysel and de Rijke, SIGIR 2018 |
-| E5 (exploratory only, not selected) | Early comparison in `results/summary.md` |intfloat/e5-small-v2; Wang et al., 2022|
+| E5 (exploratory only, not selected) | Early comparison in `results/summary.md` | `intfloat/e5-small-v2`; Wang et al., 2022 |
  
-**TODO:** double-check each citation's full bibliographic details before using them in the paper.
+
  
 ## 10. AI assistance declaration
-> We used AI tools for suggesting ideas for the experiment design, debugging errors , and where to look for models . We did not use AI for experiment the models ,compare them ,and understand what each model do . All code and results were run, checked and understood by the team members, who are responsible for everything in this repository.
+ 
+We used AI assistants  for: suggesting ideas for the experiment design, debugging errors, finding candidate models, reviewing the repository and suggesting improvements, and drafting and editing the README and results-summary text. We did not use AI to run the experiments or to compare the models. All code and results were run, checked and understood by the team members, who are responsible for everything in this repository.
  
 ## 11. Individual contributions
+ 
+Task 1a members. The Task 1b members are listed in the README of the `1b-rank` branch.
+ 
 | Member | Parts owned (code, experiments) |
 |---|---|
 | Rodina Essam | Official BM25 baseline and tuned BM25 (`src/retrievers.py`, `configs/bm25_*`): reproduction of the official baseline, the `k1`/`b` parameter sweep and the HTML-stripping variants on economics, and the all-domain BM25 runs. |
 | Menna Allah Tawfik | Dense retrieval (`src/dense_retriever.py`, `configs/bge_*`): E5 exploration (`intfloat/e5-small-v2`, not selected), chunked BGE-small, the choice of chunk size, document cleaning and query prefix, and the all-domain BGE runs. |
+ 
