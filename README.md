@@ -34,6 +34,16 @@ Macro-average nDCG@10 across all 13 domains:
 
 BGE had the highest score on both splits. Tuning BM25 improved its scores over the official settings.
 
+## Error analysis
+
+The quantitative and qualitative dev-set analysis is in [`results/error_analysis.md`](results/error_analysis.md). It compares per-domain nDCG@10, MRR, and Recall@10, counts BGE wins and losses against tuned BM25, and shows two query-level examples with retrieved text and qrel grades. Rebuild it from the saved runs with:
+
+```bash
+python src/error_analysis.py
+```
+
+The report treats documents missing from qrels as unjudged and notes that BM25 settings were explored on economics dev.
+
 ## Reproducing the runs
 
 Use Python 3.12 and Java 21. From Git Bash in the project folder:

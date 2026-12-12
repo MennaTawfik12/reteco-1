@@ -115,3 +115,7 @@
 2026-12-08 09:46:47,bm25_tuned_1a_dev_quant,1a,quant,dev,0.0914,498b393
 2026-12-08 09:51:49,bm25_tuned_1a_dev_travel,1a,travel,dev,0.1216,498b393
 2026-12-08 09:53:22,bm25_tuned_1a_dev_workplace,1a,workplace,dev,0.1346,498b393
+2026-12-10 19:39:30,bge_ablation_no_query_prefix_econ_1a_train,1a,economics,train,0.1471,f7d44ad
+2026-12-10 19:55:27,bge_ablation_no_html_strip_econ_1a_train,1a,economics,train,0.1482,f7d44ad
+2026-12-10 20:17:06,bge_ablation_chunk256_econ_1a_train,1a,economics,train,0.1435,f7d44ad
+2026-12-10 20:39:32,bge_econ_1a_train_chunked_clean,1a,economics,train,0.1479,f7d44ad
