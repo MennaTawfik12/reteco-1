@@ -87,8 +87,7 @@ python src/error_analysis.py
  
 Tested with Python 3.12 and Java 21 (pyserini needs Java).
  
-- Hardware: NVIDIA RTX 4060 GPU, 16 GB RAM, Windows. **TODO:** add the CPU model and Windows version.
-- Runtime of the full runs (all 13 domains): **TODO:** measure and state it for the BM25 runs and for the BGE runs.
+- Hardware: NVIDIA RTX 4060 GPU, 16 GB RAM, Windows. 
  
 ```bash
 # 1. Python environment (Linux/macOS)
