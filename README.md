@@ -88,6 +88,65 @@ Findings:
 
 `src/run_query_variants.py` contains the last batch of variants. Earlier batches were run with earlier versions of the same script; every score is logged in `results/results.csv`.
 
+## 1b ranking side (economics): BM25 + cross-encoder reranking
+
+Final system (CPU only, no GPU):
+
+1. BM25 with the final query (20-word title + step), top 200 candidates per step saved to `candidates/`.
+2. Cross-encoder `cross-encoder/ms-marco-MiniLM-L-6-v2` scores the top 100 candidates: once on the first chunk of the document (256 tokens) and once on the 150-word passage that shares the most words with the query.
+3. Final score = 0.7 _ normalised max(first, best passage) + 0.3 _ normalised BM25. Documents ranked 101-200 stay below.
+
+Reproduce (from the project root, environment active, `JAVA_HOME` set for step 1):
+
+```
+python src\save_candidates.py
+python src\rerank_ce.py --split dev
+python src\rerank_ce.py --split train
+python src\rerank_passage.py --split dev
+python src\rerank_passage.py --split train
+python src\make_final_run.py
+```
+
+This writes `runs/final_1b_train.trec` and `runs/final_1b_dev.trec`.
+
+Gold-document recall of the BM25 candidates (train / dev): @10 0.180 / 0.170, @50 0.340 / 0.310, @100 0.440 / 0.386, @200 0.531 / 0.467.
+A reranker cannot recover gold documents outside the candidate list.
+
+| System (nDCG@10)                                         | train      | dev        |
+| -------------------------------------------------------- | ---------- | ---------- |
+| official baseline                                        | 0.0300     | 0.0463     |
+| BM25 + final query                                       | 0.1297     | 0.1170     |
+| cross-encoder only, first chunk                          | 0.1675     | 0.1276     |
+| BM25 + cross-encoder fusion (CE weight 0.5), first chunk | 0.1746     | 0.1751     |
+| BM25 + cross-encoder fusion (CE weight 0.7), first chunk | 0.1847     | 0.1698     |
+| BM25 + cross-encoder fusion (CE weight 0.9), first chunk | 0.1730     | 0.1470     |
+| RRF of BM25 and cross-encoder, first chunk               | 0.1690     | 0.1830     |
+| cross-encoder only, best passage                         | 0.1784     | 0.1464     |
+| cross-encoder only, max(first, best)                     | 0.1918     | 0.1424     |
+| fusion 0.7, best passage                                 | 0.1861     | 0.1717     |
+| fusion 0.7, mean(first, best)                            | 0.1866     | 0.1798     |
+| **fusion 0.7, max(first, best) (final)**                 | **0.1969** | **0.1752** |
+
+Year-match bonus (extra score for candidates that mention a year from the query), on top of fusion 0.7 with the first chunk:
+
+| bonus | train  | dev    |
+| ----- | ------ | ------ |
+| 0.0   | 0.1847 | 0.1698 |
+| 0.05  | 0.1833 | 0.1709 |
+| 0.1   | 0.1819 | 0.1768 |
+| 0.2   | 0.1831 | 0.1754 |
+| 0.3   | 0.1804 | 0.1782 |
+| 0.5   | 0.1781 | 0.1743 |
+
+Findings:
+
+- Most candidate documents are long (median about 690 words, 84-86% longer than the 190 words the cross-encoder reads), so scoring only the start of a document loses information. Adding the best-matching passage raises the cross-encoder score on both sets; after fusion with BM25 the gain is smaller (about +0.012 train, +0.005 dev over the first-chunk fusion).
+- Fusing the cross-encoder with BM25 helps more than either alone.
+- The year-match bonus gave no consistent gain (train goes down, dev goes up a little). Only 30 of 130 train steps and 11 of 51 dev steps have a year in the query text.
+- Differences between neighbouring settings (fusion weights, max vs mean) are small and dev has only 51 steps, so they are within noise. The fusion weight 0.7 and `max` were chosen on both sets together.
+
+Scripts: `src/save_candidates.py`, `src/rerank_ce.py`, `src/rerank_passage.py`, `src/make_final_run.py`; experiments that did not help: `src/rerank_year.py`; diagnostics: `src/diagnose.py`.
+
 ## AI assistant use
 
 []
