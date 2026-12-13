@@ -124,10 +124,4 @@ The same numbers are in `results/query_vs_official_1b.csv`.
 
 ## AI assistant use
 
-An AI assistant (Claude) helped with environment setup, finding the official 1b query format and writing the experiment scripts. We ran the experiments and checked the numbers.
-
-## Individual contributions
-
-| Member | Parts owned (code, experiments) |
-| ------ | ------------------------------- |
-|        |                                 |
+An AI assistant helped with environment setup
