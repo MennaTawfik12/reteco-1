@@ -125,3 +125,8 @@ The same numbers are in `results/query_vs_official_1b.csv`.
 ## AI assistant use
 
 An AI assistant helped with environment setup
+## Individual contributions
+
+| Member | Parts owned (code, experiments) |
+| ------ | ------------------------------- |
+| Maisan Ahmed | Task 1b query reformulation experiments |
