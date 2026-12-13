@@ -108,7 +108,7 @@ python official_baseline.py --data ../../reteco_data --out ../../baselines --tra
 | Rodina Essam | 1a | Official BM25 baseline and tuned BM25: reproduction of the official baseline, the `k1`/`b` parameter sweep and the HTML-stripping variants, and the all-domain BM25 runs. |
 | Menna Allah Tawfik | 1a | Dense retrieval: E5 exploration (not selected), chunked BGE-small, the choice of chunk size, document cleaning and query prefix, and the all-domain BGE runs. |
 | **TODO:** 1b member | 1b | **TODO:** e.g. the 1b query-rewriting experiments |
-| **TODO:** 1b member | 1b | **TODO:** e.g. the cross-encoder reranking and fusion experiments |
+| Nada Alaa ElDin | 1b | **TODO:** e.g. the cross-encoder reranking and fusion experiments |
  
 ## Status
  
