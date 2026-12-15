@@ -24,3 +24,13 @@ def ce_best_file(domain, split, topn):
 
 def run_file(domain, split):
     return f"runs/final_{_tag(domain)}1b_{split}.trec"
+
+with open("/content/reteco-1/src/paths.py", "a") as f:
+    f.write('''
+
+def scores_file(model, domain, split, tag):
+    import os
+    os.makedirs("scores", exist_ok=True)
+    name = "econ" if domain == "economics" else domain
+    return f"scores/{model}_{name}_1b_{split}_{tag}.json"
+''')
