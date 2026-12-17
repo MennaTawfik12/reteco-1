@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,/search,CatchResponseError('fallback:bm25'),38,2026-12-17T23:05:29Z,2026-12-17T23:06:27Z

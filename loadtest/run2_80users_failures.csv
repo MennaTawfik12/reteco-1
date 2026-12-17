@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,/search,CatchResponseError('HTTP 0'),149,2026-12-17T23:02:05Z,2026-12-17T23:02:09Z
