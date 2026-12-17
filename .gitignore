@@ -8,3 +8,4 @@ runs/
 reteco_gte_data/
 .venv312/
 index/
+embedding_cache/
