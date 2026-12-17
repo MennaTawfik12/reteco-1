@@ -5,3 +5,6 @@ RETECO/
 __pycache__/
 runs/
 .venv312/
+reteco_gte_data/
+.venv312/
+index/
