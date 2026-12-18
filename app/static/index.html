@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AskBase – Economics search</title>
+<style>
+:root {
+  --bg: #f5f3ea;
+  --card: #fffefa;
+  --ink: #252b24;
+  --muted: #77786f;
+  --line: #e3dfd3;
+  --green: #286b53;
+  --greenbg: #e0eee5;
+  --amber: #dce8f1;
+  --red: #9b2c2c;
+  --redbg: #f7dcdc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 68px 30px 80px;
+}
+
+/* Logo */
+h1 {
+  font: 700 3.4rem Georgia, "Times New Roman", serif;
+  margin: 0;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+
+h1 span {
+  color: var(--green);
+}
+
+/* Subtitle */
+.sub {
+  color: var(--muted);
+  font-size: 1.4rem;
+  margin: 8px 0 40px;
+}
+
+/* Search form */
+form {
+  display: flex;
+  gap: 15px;
+  width: 100%;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 22px 24px;
+  font: inherit;
+  font-size: 1.35rem;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+input::placeholder {
+  color: #888980;
+}
+
+input:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+button {
+  padding: 0 32px;
+  font-weight: 600;
+  font-size: 1.15rem;
+  font-family: inherit;
+  border: 0;
+  border-radius: 18px;
+  background: var(--green);
+  color: white;
+  cursor: pointer;
+  transition: opacity .2s;
+}
+
+button:hover {
+  opacity: .9;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+/* Results information */
+.bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 22px 0 8px;
+  min-height: 30px;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.pill {
+  padding: 3px 12px;
+  border-radius: 99px;
+  font-weight: 600;
+  font-size: .85rem;
+}
+
+.pill.bge {
+  background: var(--greenbg);
+  color: var(--green);
+}
+
+.pill.bm25 {
+  background: var(--amber);
+  color: #2f5d7c;
+}
+
+.pill.err {
+  background: var(--redbg);
+  color: var(--red);
+}
+
+/* Results cards */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin: 12px 0;
+}
+
+.card .rank {
+  color: var(--muted);
+  font-size: .8rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.card p {
+  margin: 6px 0 0;
+}
+
+/* Empty state */
+.empty {
+  color: var(--muted);
+  text-align: center;
+  font-size: 1.4rem;
+  margin-top: 150px;
+}
+
+/* Footer */
+footer {
+  margin-top: 72px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 1rem;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+footer button {
+  padding: 7px 22px;
+  font-size: 1rem;
+  font-weight: 500;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+}
+
+footer button:hover {
+  background: #ebe8de;
+}
+
+/* Mobile responsive */
+@media (max-width: 550px) {
+  main {
+    padding: 45px 20px 60px;
+  }
+
+  h1 {
+    font-size: 2.8rem;
+  }
+
+  .sub {
+    font-size: 1.1rem;
+  }
+
+  form {
+    gap: 8px;
+  }
+
+  input {
+    padding: 16px 12px;
+    font-size: 1rem;
+  }
+
+  form button {
+    padding: 0 18px;
+    font-size: 1rem;
+  }
+
+  .empty {
+    margin-top: 110px;
+  }
+
+  footer {
+    margin-top: 60px;
+  }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Ask<span>Base</span></h1>
+  <p class="sub">Search expert economics answers by meaning, not just keywords.</p>
+  <form id="f">
+    <input id="q" placeholder="e.g. What causes inflation?" autocomplete="off" autofocus>
+    <button id="go">Search</button>
+  </form>
+  <div class="bar" id="bar"></div>
+  <div id="out"><p class="empty">Type a question to begin.</p></div>
+  <footer>
+    <span>Demo controls:</span>
+    <button id="off">Switch model off</button>
+    <button id="on">Switch model on</button>
+    <span id="state"></span>
+  </footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if (!q) return;
+  $("go").disabled = true;
+  try {
+    const r = await fetch("/search?q=" + encodeURIComponent(q));
+    if (!r.ok) throw new Error("Server returned " + r.status);
+    const d = await r.json();
+    const backup = d.answered_by === "bm25";
+    $("bar").innerHTML = `<span class="pill ${backup ? "bm25" : "bge"}">` +
+      (backup ? "Backup: BM25" : "Model: BGE-small") + `</span><span>${d.ms} ms</span>` +
+      (backup ? "<span>The main model is busy or unavailable, so results use keyword search.</span>" : "");
+    $("out").innerHTML = d.results.map((x, i) =>
+      `<div class="card"><div class="rank"><span>#${i + 1}</span><span>score ${x.score.toFixed(3)}</span></div>
+       <p>${esc(x.text)}</p></div>`).join("") || '<p class="empty">No results.</p>';
+  } catch (err) {
+    $("bar").innerHTML = `<span class="pill err">Error</span><span>${esc(err.message)}</span>`;
+  }
+  $("go").disabled = false;
+});
+
+async function setModel(state) {
+  const token = sessionStorage.getItem("tok") || prompt("Admin token:");
+  if (!token) return;
+  const r = await fetch(`/admin/model?state=${state}&token=${encodeURIComponent(token)}`, {method: "POST"});
+  if (r.ok) { sessionStorage.setItem("tok", token); $("state").textContent = "Model is now " + state.toUpperCase(); }
+  else { sessionStorage.removeItem("tok"); $("state").textContent = "Wrong token"; }
+}
+$("off").onclick = () => setModel("off");
+$("on").onclick = () => setModel("on");
+</script>
+</body>
+</html>
