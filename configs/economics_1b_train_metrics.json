@@ -1,0 +1,12 @@
+{
+    "model": "BAAI/bge-small-en-v1.5",
+    "domain": "economics",
+    "subtrack": "1b",
+    "split": "train",
+    "documents": 74692,
+    "queries": 130,
+    "max_document_length": 256,
+    "batch_size": 8,
+    "ndcg@10": 0.12149420621128665,
+    "run_file": "D:\\reteco_model_benchmark\\results\\bge_small\\economics_1b_train.trec"
+}
