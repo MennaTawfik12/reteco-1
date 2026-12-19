@@ -1,32 +1,27 @@
-# AskBase: RETECO cloud deployment bonus
+# AskBase cloud deployment bonus
 
-AskBase is a prototype for searching Economics passages. It reuses the
-chunked BGE-small retriever from RETECO Track 1a. When dense search is
-disabled for requests, busy, or times out, the app can answer using tuned
-BM25. The interface shows which retriever answered and the time reported
-by the app.
+AskBase searches Economics passages from RETECO Track 1a using chunked BGE-small and tuned BM25. The interface displays the passages, the retriever used, and the search time reported by the app. [Hosted AskBase demo](https://huggingface.co/spaces/berry-26/askbase-demo)
 
-This branch is based on `task1a-bm25-experiments`. The local Docker build,
-BGE search, and BM25 fallback have been demonstrated. Cloud Run deployment
-and cloud load testing are pending.
+## Local and hosted implementations
 
-## Repository layout
+| Environment | Implementation |
+| --- | --- |
+| Local Docker | FastAPI and Uvicorn on port 8000. The image uses Python 3.12, CPU PyTorch, and Java for BM25. It includes the BGE checkpoint and copies the prebuilt Economics index and corpus from the Docker build context. |
+| Hugging Face Spaces | Gradio exposes the hosted search interface and API. ZeroGPU runs the BGE query encoder. CPU scoring ranks the prebuilt Economics embeddings, and BM25 runs on CPU. The Space loads its uploaded index and downloads the public Economics corpus at startup. |
 
-| Path | Purpose |
-|---|---|
-| `app/api.py` | FastAPI endpoints and the AskBase web interface |
-| `app/search.py` | BGE search, BM25 fallback, caching, and model concurrency limits |
+| Repository path | Purpose |
+| --- | --- |
+| `app/api.py`, `app/static/` | Local FastAPI endpoints and browser interface |
+| `app/search.py` | Local BGE/BM25 routing, caching, and model concurrency limits |
 | `app/build_index.py` | Builds the Economics embedding index |
-| `app/static/` | AskBase frontend |
-| `Dockerfile` | Builds the CPU inference container |
-| `requirements-docker.txt` | Pinned dependencies for the container build |
-| `.dockerignore` | Excludes local files from the Docker build context |
-| `loadtest/` | Locust scripts, raw results, and local failure-test evidence |
+| `Dockerfile`, `requirements-docker.txt` | Builds the CPU inference container |
+| `loadtest/` | Local Locust scripts and saved rehearsal results |
+
+The running Gradio deployment files are available on the [Hugging Face Space repository](https://huggingface.co/spaces/berry-26/askbase-demo/tree/main).
 
 ## Run locally with Docker
 
-Run these commands from the repository root on the machine that has the
-Economics corpus and index:
+The Docker build expects these generated files in the repository checkout:
 
 ```bash
 ls reteco_data/track1_tempo/economics/documents.jsonl \
@@ -35,98 +30,74 @@ ls reteco_data/track1_tempo/economics/documents.jsonl \
    index/economics/doc_ids.json
 ```
 
-If the corpus is present and the index is missing, activate the project
-environment and build the index once:
-
-```bash
-python app/build_index.py
-```
-
-The Docker build copies the Economics corpus and index from the local
-build context. A fresh clone needs those files before building.
+If the corpus is present and the index is missing, activate your project Python environment and run `python app/build_index.py`. Download the Economics files from the official dataset if needed. [RETECO dataset](https://huggingface.co/datasets/DataScience-UIBK/RETECO-SemEval2027)
 
 ```bash
 docker build -t reteco-app .
 docker run --rm -p 127.0.0.1:8000:8000 reteco-app
 ```
 
-Open `http://localhost:8000` and search for an Economics question. In a
-second terminal, you can check the API directly:
+Open `http://localhost:8000`. To check the local API, run these commands in a second terminal:
 
 ```bash
 curl -fsS http://localhost:8000/health
-curl -fsS -G --data-urlencode "q=What causes inflation in an economy?" \
-  http://localhost:8000/search
+curl -fsS http://localhost:8000/ready
+curl -fsS -G --data-urlencode 'q=What causes inflation?' http://localhost:8000/search
 ```
 
-The search response identifies the retriever in `answered_by`. The API
-also exposes `/ready` and `/metrics`.
-
-## Demonstrate the BM25 fallback
-
-Start a second container with BGE disabled for requests:
+To demonstrate local BM25 fallback, launch a second container with BGE disabled for requests and search on port 8001:
 
 ```bash
-docker run --rm -e MODEL_OFF=1 \
-  -p 127.0.0.1:8001:8000 reteco-app
+docker run --rm -e MODEL_OFF=1 -p 127.0.0.1:8001:8000 reteco-app
 ```
 
-Open `http://localhost:8001` and submit the same query. The interface
-should show **Backup: BM25**.
+The local container still initializes BGE at startup. The recorded Docker demo shows fallback after initialization. Keep the legacy admin switch on the local test service.
 
-In the recorded local demo, the inflation query returned results in
-**533 ms with BGE-small** and **98 ms with BM25**. These are individual
-response times displayed by the app. The current container still loads
-the BGE weights during startup in `MODEL_OFF` mode. Starting the service
-when those weights fail to load is a separate test.
+## Hosted demo
 
-## Local load and failure tests
+On the [AskBase Space](https://huggingface.co/spaces/berry-26/askbase-demo), search for **What causes inflation?** with the outage checkbox cleared. Check **Simulate BGE outage for this search** and repeat the query to see BM25. Clear the checkbox and repeat it again to see BGE. The recording shows this sequence on the hosted application.
 
-With Locust installed in the project environment, generate the query
-list and run the stepped test against the local service:
+The checkbox applies to an individual search. The separate timed test control uses the `ASKBASE_OUTAGE_KEY` Space secret and is designed to bypass BGE across incoming searches for 60 seconds.
+
+## Local Docker benchmark
+
+| Concurrent users | p95 end-to-end latency | Fallback rate |
+| ---: | ---: | ---: |
+| 5 | 830 ms | 0.5% |
+| 10 | 1,100 ms | 6.9% |
+
+A separate local 180-second run recorded **625 requests and zero failures**, including a 60-second model-off window served by BM25. [Local Locust artifacts](loadtest/)
 
 ```bash
 python loadtest/make_queries.py
 bash loadtest/step_test.sh http://127.0.0.1:8000 run1 "5 10 20 40"
 ```
 
-The following results come from the recorded local single-instance
-rehearsal.
+## Hosted Hugging Face benchmark
 
-| Concurrent users | p95 response time | Fallback rate |
-|---:|---:|---:|
-| 5 | 830 ms | 0.5% |
-| 10 | 1,100 ms | 6.9% |
+Locust 2.48.0 sent ordinary search requests to the hosted Gradio API. Each simulated user waited 2–4 seconds between requests. The table reports end-to-end response times, including network and queue time.
 
-In a separate 180-second failure rehearsal, the model was switched off
-for 60 seconds. Locust recorded **625 requests and zero failures**
-across the full test. BM25 served the requests during the model-off
-interval. The [raw test artifacts](loadtest/) are in the repository.
+| Run | Users | Requests | Failures | BGE / BM25 | p50 | p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal retry, 90 s | 1 | 15 | 0 | 15 / 0 | 2.6 s | 7.8 s |
+| Outage-labeled run, 180 s | 1 | 29 | 0 | 29 / 0 | 2.2 s | 9.5 s |
 
-The existing admin switch is for the local demo. Secure or disable it
-before exposing the service publicly. Report HTTP errors and successful
-BM25 fallbacks separately when measuring cloud capacity.
+The first Locust attempt stopped at a local TLS initialization error with zero recorded requests. The table uses the completed runs in the supplied cloud results archive. The outage-labeled run recorded BGE for all 29 searches, so timed model-off behavior under cloud traffic remains unverified. At a reference target of 1.5 s p95 and under 1% errors, no tested concurrency level met both thresholds. The highest tested cloud level was one user.
 
-## Cloud Run deployment plan
+### Reproduce hosted measurements
 
-1. Verify that BM25 starts independently when BGE fails to load.
-2. Deploy a private Cloud Run revision and set its container port to
-   `8000`, matching the current Dockerfile.
-3. Check `/health` and `/search` on the deployed service. Repeat the
-   model-off demo and confirm that BM25 still returns results.
-4. Run stepped Locust tests against the deployment. Report the highest
-   sustained concurrency at a stated p95 latency target and under 1%
-   HTTP errors. Save the raw CSVs, graphs, and dashboard screenshots.
-5. Use the cloud test results in the bonus design report to calculate
-   cost per 1,000 successful requests and compare it with the proposed
-   AskBase pricing.
+Use the separately supplied cloud test kit. In its `run-locally` folder, use the updated `locustfile.py` and run:
 
-See the [Cloud Run deployment documentation](https://docs.cloud.google.com/run/docs/deploying)
-for the deployment procedure.
+```bash
+python -m pip install locust gradio_client
+mkdir -p results
+LOCUST_SKIP_MONKEY_PATCH=1 python -m locust -f locustfile.py \
+  --headless -u 1 -r 1 -t 90s \
+  --csv results/normal_1_retry --csv-full-history
+```
 
-## Generated files
+For a timed-outage test, start a 180-second load run and call `python start_outage.py` from a second terminal while Locust is active. Enter the operator key privately. Save the CSVs and the returned UTC expiry time. A successful test should show BGE before the window, `search/BM25/timed-outage` during it, and BGE after expiry. BM25 results with passages count as successful searches.
 
-`index/`, `reteco_data/`, and local virtual environments stay outside
-Git. Build the index with `app/build_index.py` using the Economics
-corpus under `reteco_data/`. Keep the load-test scripts and evidence in
-`loadtest/`.
+## Credits and generated files
+
+The app uses the public RETECO Economics corpus, BGE-small, and BM25 code adapted from the official starter kit. The corpus, generated embeddings, virtual environments, and credentials stay outside this Git branch. AI assistants helped adapt the prototype for Gradio and ZeroGPU, debug the deployment, prepare the load-test scripts, and review the reporting evidence. [RETECO dataset and license](https://huggingface.co/datasets/DataScience-UIBK/RETECO-SemEval2027) · [Starter kit](https://github.com/DataScienceUIBK/RETECO) · [BGE-small](https://huggingface.co/BAAI/bge-small-en-v1.5)
