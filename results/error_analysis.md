@@ -2,7 +2,7 @@
 
 ## Scope and method
 
-This analysis compares the official BM25, tuned BM25, and chunked BGE runs on the **dev split across all 13 domains** (519 topics). It uses the supplied qrels and saved top-1000 TREC runs. nDCG@10, MRR, and Recall@10 are calculated per topic, averaged within each domain, then macro-averaged equally across domains. No qrels or rankings were changed.
+This analysis covers the 519 dev queries across all 13 Task 1a domains. The first-stage comparison uses the recorded official BM25, tuned BM25, and chunked BGE results. The temporal comparison scores the committed penalty-0.50 runs against the same official dev qrels. nDCG@10, MRR, and Recall@10 are calculated per topic, averaged within each domain, and macro-averaged equally across domains.
 
 A qrel grade of 0 means judged nonrelevant. A document absent from the qrels is **unjudged**, not confirmed nonrelevant. The qualitative examples show each retrieved document's qrel grade; they do not treat unjudged documents as negatives.
 
@@ -13,10 +13,11 @@ A qrel grade of 0 means judged nonrelevant. A document absent from the qrels is 
 | Official BM25 | 0.1147 | 0.1550 | 0.1536 |
 | Tuned BM25 | 0.1803 | 0.2257 | 0.2411 |
 | BGE | 0.2641 | 0.3302 | 0.3455 |
+| BGE + temporal reranking | 0.2686 | 0.3391 | 0.3427 |
 
 BGE beats tuned BM25 in **10/13 domains**, ties in 0, and scores lower in 3. On a per-topic comparison, BGE has higher nDCG@10 on 226/519 topics, ties on 192, and scores lower on 101. Per-topic win counts mean only that the metric differs; they do not indicate the size of the difference.
 
-### Per-domain nDCG@10
+### First-stage nDCG@10 by domain
 
 | Domain | Topics | Official BM25 | Tuned BM25 | BGE | BGE − tuned |
 |---|---:|---:|---:|---:|---:|
@@ -35,6 +36,29 @@ BGE beats tuned BM25 in **10/13 domains**, ties in 0, and scores lower in 3. On 
 | workplace | 11 | 0.0230 | 0.1346 | 0.3305 | +0.1960 |
 
 The largest BGE gains over tuned BM25 are in iota (+0.2296), workplace (+0.1960), law (+0.1869). The weakest comparisons are quant (-0.0280), monero (-0.0127), genealogy (-0.0002). These differences show where the systems vary; they do not identify a cause by themselves.
+
+### Temporal reranking by domain
+
+| Domain | Queries | BGE nDCG@10 | Reranked nDCG@10 | Difference |
+|---|---:|---:|---:|---:|
+| Bitcoin | 30 | 0.1658 | 0.1825 | +0.0167 |
+| Cardano | 15 | 0.1831 | 0.1721 | −0.0110 |
+| Economics | 25 | 0.1394 | 0.1525 | +0.0131 |
+| Genealogy | 35 | 0.3096 | 0.3171 | +0.0075 |
+| History | 240 | 0.2440 | 0.2592 | +0.0152 |
+| HSM | 45 | 0.3349 | 0.3327 | −0.0022 |
+| IOTA | 3 | 0.6512 | 0.6404 | −0.0108 |
+| Law | 11 | 0.3426 | 0.3279 | −0.0147 |
+| Monero | 19 | 0.0832 | 0.1108 | +0.0276 |
+| Politics | 45 | 0.3500 | 0.3601 | +0.0101 |
+| Quant | 10 | 0.0634 | 0.0817 | +0.0183 |
+| Travel | 30 | 0.2355 | 0.2463 | +0.0108 |
+| Workplace | 11 | 0.3305 | 0.3091 | −0.0214 |
+| **Macro average** | **519 total** | **0.2641** | **0.2686** | **+0.0045** |
+
+Differences use the displayed four-decimal scores. The largest gain was on Monero (+0.0276), and the largest drop was on Workplace (−0.0214). MRR rose from 0.3302 to 0.3391, giving the reranked runs more credit for early first hits. Recall@10 fell from 0.3455 to 0.3427, so the top 10 covered a slightly smaller share of judged-relevant documents.
+
+The reranker can only reorder its initial candidate window. If BGE retrieves relevant evidence below that window, the judge cannot promote it. The aggregate scores also leave open whether a change came from handling the requested time period correctly. That question requires inspecting individual reranked passages against the query and its judgments.
 
 ## Qualitative query examples
 
@@ -97,4 +121,6 @@ Qrels contain 2 judged documents; 2 have positive relevance. Per-topic nDCG@10: 
 
 ## Reproduction
 
-From the repository root, run `python src/error_analysis.py`. The script reads the saved dev runs and official qrels and rewrites this report. It requires RETECO data under `reteco_data/track1_tempo` (or `RETECO_DATA`) and `pytrec_eval`.
+With the plain BGE dev rankings in `runs/` and official dev data in `reteco_data/track1_tempo` (or `RETECO_DATA`), run `python scripts/compare_dev.py --penalty 0.50` for the nDCG@10 comparison. The reranked rankings are in [`temporal_bge/`](temporal_bge).
+
+Run `python src/error_analysis.py` in a scratch checkout with all three first-stage dev runs and `pytrec_eval` to regenerate the first-stage metrics and examples. The generator writes to `results/error_analysis.md`.
