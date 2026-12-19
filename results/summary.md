@@ -1,9 +1,26 @@
-# RETECO 1a Results: Economics
+# RETECO Track 1a experiment summary
  
-This file reports economics-domain results. Economics was our pilot domain: BM25 parameters and the dense-model setup were explored on it before running all 13 domains. The train split has 58 topics; the dev split has 25. Higher nDCG@10 is better.
- 
-## Main comparison
- 
+## Results across 13 domains
+
+The dev split contains 519 queries. Each domain contributes equally to macro nDCG@10.
+
+| System | Train macro nDCG@10 | Dev macro nDCG@10 |
+|---|---:|---:|
+| Official BM25 | 0.1075 | 0.1147 |
+| Tuned BM25 | 0.1632 | 0.1803 |
+| Chunked BGE-small | 0.2255 | 0.2641 |
+| BGE + temporal reranking, penalty 0.50 | Unreported | 0.2686 |
+
+The reranked score was computed from the 13 [committed dev runs](temporal_bge) and the official dev judgments. It is 0.0045 above plain BGE using the displayed scores. Reranking helped eight domains and lowered scores in five. Excluding economics, macro nDCG@10 was 0.2745 for BGE and 0.2783 for the reranked runs. The [error analysis](error_analysis.md#temporal-reranking-by-domain) lists the domain scores and other metrics.
+
+The repository's all-domain reranking script supports selecting a single penalty by train performance and evaluating it on dev. The stored dev files identify penalty `0.50`. This summary records the rescored dev outputs. Judge identity and the historical train sweep should be taken from the run logs when reproducing the original reranking run.
+
+## Economics pilot
+
+We explored BM25 parameters and dense retrieval on economics before running all 13 domains. Economics has 58 train topics and 25 dev topics. Its dev scores reflect that tuning history.
+
+### Economics comparison
+
 | System | Train nDCG@10 | Dev nDCG@10 | Notes |
 |---|---:|---:|---|
 | Official BM25 (`k1=0.9`, `b=0.4`) | 0.0382 | 0.0467 | Reproduced official baseline |
@@ -76,7 +93,9 @@ Query `60625_152` asks whether an economic expansion must end in a recession. Th
  
 The qrels mark eight documents as relevant. The selected tuned BM25 run (`k1=1.5`, `b=0.8`) retrieved all eight within its top 1,000 results, with the first at rank 21. BGE retrieved five, with the first at rank 28. Neither system placed a judged-relevant document in the top 10. Both ranked an unjudged document first. "Unjudged" means the qrels do not provide a relevance label; it does not necessarily mean the document is irrelevant.
  
-## Full run record
+## Prediction export and run records
+
+The test exporter completed a plain BGE smoke test on the 30 Bitcoin dev queries and produced a six-column TREC file. Official test scores and a leaderboard result are pending. See the [export commands](../README.md#track-1a-prediction-export).
  
-`results/results.csv` retains timestamps and scores for experiment runs, including exploratory experiments, E5, and the BGE ablations. The configs for the final systems and the BGE ablations are in `configs/`; the BM25 sweep and early pilot configs are in `configs/exploration/`.
+[`results.csv`](results.csv) retains timestamps and scores for the first-stage experiments, including E5 and the BGE ablations. [`domain_macro_summary.csv`](domain_macro_summary.csv) contains the logged first-stage macro scores. The final and ablation configs are in [`configs/`](../configs), and the early pilot configs are in [`configs/exploration/`](../configs/exploration).
  
