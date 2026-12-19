@@ -1,0 +1,16 @@
+.venv/
+reteco_data/
+baselines/
+RETECO/
+__pycache__/
+runs/
+.ipynb_checkpoints/
+# generated, large: share through Google Drive / Hugging Face, not GitHub
+candidates/
+scores/
+cache/
+embeddings/
+*.npy
+*.npz
+*.trec
+*.zip
