@@ -1,118 +1,64 @@
-# RETECO Track 1: SemEval-2027 Task 1 (reasoning-oriented retrieval)
- 
-Our team's work on **Track 1 of RETECO**, the SemEval-2027 shared task on reasoning-oriented retrieval. Given a query (or a query with one reasoning step), the system ranks the documents of a domain collection by relevance. We work on both sub-tracks:
- 
-- **Task 1a**: rank documents for a query.
-- **Task 1b**: rank documents for a query together with one step instruction of a longer reasoning chain.
- 
-The official metric is nDCG@10, macro-averaged over the 13 domains.
- 
-**This `main` branch is a landing page and the shared starting code.** Each sub-track was developed independently on its own branch, so the results, the code and the full reproduction instructions are on those branches.
- 
-| Item | Value |
-|---|---|
-| Team name (as registered) | Semantic 02-24-03403 |
-| Dataset version | RETECO-SemEval2027 v1.1 |
-| Starter kit commit | `7ee8acf` |
-| Registration | **TODO:** platform and date |
-| Official leaderboard submission | **TODO:** add the result once the evaluation period has run |
- 
-## Where to find what
- 
-| Branch | Content | Start here |
-|---|---|---|
-| `main` | Shared base: data loading, the official BM25 baseline, the scorer, early configs. The 1b query construction on `main` is the early version; use `1b-rank` for 1b. | this file |
-| `task1a-bm25-experiments` | **Task 1a**: official BM25, tuned BM25, chunked BGE-small, ablations, 13-domain error analysis | its `README.md` |
-| `1b-rank` | **Task 1b**: query rewriting, BM25 + cross-encoder reranking, ablations | its `README.md` |
-| `1b-query` | Earlier stage of Task 1b, superseded by `1b-rank` (kept for history) | n/a |
- 
+# RETECO Track 1 at SemEval 2027
+
+**Team Semantic 02-24-03403**
+
+We work on both Track 1 sub-tracks. Track 1a ranks documents for a complete query. Track 1b ranks documents for each supplied reasoning step in the context of its original query. The official metric is nDCG@10, averaged within each domain and then equally across all 13 domains. [RETECO task and evaluation](https://datascienceuibk.github.io/RETECO/evaluation.html)
+
+## Repository branches
+
+| Branch | What it contains |
+| --- | --- |
+| [`main`](https://github.com/MennaTawfik12/reteco-1/tree/main) | Project overview and shared starting code |
+| [`task1a-bm25-experiments`](https://github.com/MennaTawfik12/reteco-1/tree/task1a-bm25-experiments) | Track 1a baselines, chunked BGE-small, temporal reranking experiment, error analysis, and prediction exporter |
+| [`1b-query-rank`](https://github.com/MennaTawfik12/reteco-1/tree/1b-query-rank) | Track 1b query experiments, BM25 and dense candidates, Qwen reranking, and public-split evaluation |
+| [`bonus-cloud`](https://github.com/MennaTawfik12/reteco-1/tree/bonus-cloud) | AskBase prototype, local Docker deployment and tests, and hosted Hugging Face evidence |
+
+To reproduce an experiment, switch to the corresponding branch and follow its README.
+
 ```bash
 git clone https://github.com/MennaTawfik12/reteco-1.git
 cd reteco-1
- 
-git checkout task1a-bm25-experiments   # Task 1a
-# or
-git checkout 1b-rank                   # Task 1b
+git switch task1a-bm25-experiments
 ```
- 
-Then follow the `README.md` of that branch. It contains the exact commands, the expected scores for a quick check and for the full runs, and the limitations of that sub-track.
- 
-## Results at a glance
- 
-**Task 1a** (all 13 domains, macro nDCG@10):
- 
-| System | Train | Dev |
-|---|---:|---:|
-| Official BM25 baseline | 0.1075 | 0.1147 |
+
+For Track 1b, use `git switch 1b-query-rank`. The shared starting code on `main` is for reference. The branch READMEs specify the Python dependencies, Java setup where needed, and experiment commands.
+
+## Track 1a results
+
+| System | Train macro nDCG@10 | Dev macro nDCG@10 |
+| --- | ---: | ---: |
+| Official BM25 | 0.1075 | 0.1147 |
 | Tuned BM25 | 0.1632 | 0.1803 |
-| **Chunked BGE-small** | **0.2255** | **0.2641** |
- 
-**Task 1b** (economics domain only so far, nDCG@10):
- 
-| System | Train | Dev |
-|---|---:|---:|
-| Official BM25 baseline | 0.0300 | 0.0463 |
-| BM25 with rewritten query | 0.1297 | 0.1170 |
-| **BM25 + cross-encoder reranking** | **0.1969** | **0.1752** |
- 
-The 1b numbers come from a single pilot domain, and the choices of query rewriting and fusion weight were made on that domain's train and dev data, so they are not a held-out estimate. The all-domain 1b results are listed in the `1b-rank` README once available. The 1a branch reports all 13 domains and also a dev macro that excludes the economics pilot domain.
- 
-In both sub-tracks our baseline implementation reproduces the official baseline scores exactly on economics (1a: train 0.0382, dev 0.0467; 1b: train 0.0300, dev 0.0463), which checks the data loading and scoring.
- 
-## Shared environment
- 
-Both branches use the same setup. The branch READMEs repeat it with details for Linux, macOS and Windows.
- 
-```bash
-# Python 3.12 virtual environment
-py -3.12 -m venv .venv                 # Windows; on Linux/macOS: python3.12 -m venv .venv
-source .venv/Scripts/activate          # Windows Git Bash; Linux/macOS: source .venv/bin/activate
- 
-# Java 21 is required by pyserini (Windows: winget install EclipseAdoptium.Temurin.21.JDK)
-# Make sure JAVA_HOME is set and `java -version` reports 21.
- 
-# Data (v1.1)
-hf download DataScience-UIBK/RETECO-SemEval2027 --repo-type dataset --local-dir reteco_data
- 
-# Starter kit, pinned to the commit we used
-git clone https://github.com/DataScienceUIBK/RETECO.git
-git -C RETECO checkout 7ee8acf
-pip install -r RETECO/starter_kit/requirements.txt
-#   Windows only: if pytrec_eval fails to build, install the requirements without that
-#   line, then run: pip install pytrec-eval-terrier
-```
- 
-Each sub-track needs a few extra packages (for example `sentence-transformers` for 1a, a cross-encoder library for 1b); they are listed in the branch READMEs. `requirements-lock.txt` records the exact package versions from our Windows machine, for reference only. It includes Windows-only packages, so do not install from it directly.
- 
-### Official baseline (starter kit)
- 
-To run the organizers' own baseline on one domain (here `iota`), from `RETECO/starter_kit/`:
- 
-```bash
-python official_baseline.py --data ../../reteco_data --out ../../baselines --track1 iota --track2 --splits train dev
-```
- 
-`--track2` with no value skips Track 2. Result on iota: 1a train 0.1563, dev 0.3309; 1b train 0.1403, dev 0.4195.
- 
-## Rules and declarations
- 
-- **Data and labels.** We use the official RETECO data only, and never any test labels.
-- **External resources.** Every external model, dataset and library we used is listed with its citation in the "Third-party resources" section of the branch READMEs. Code adapted from the official starter kit is marked in the source.
-- **AI assistance.** Each branch README contains its own AI-use declaration; the declaration in the paper covers both.
-- **Seeds.** Retrieval in both sub-tracks is deterministic; the configs record a seed for completeness.
- 
+| **Plain chunked BGE-small (selected competition system)** | **0.2255** | **0.2641** |
+| BGE-small with temporal LLM reranking (development experiment) | — | 0.2686 |
+
+Plain BGE-small passed a Bitcoin dev export smoke test of 30 queries. The temporal score comes from rescoring all 13 committed dev rankings, covering 519 queries. [Track 1a results and error analysis](https://github.com/MennaTawfik12/reteco-1/tree/task1a-bm25-experiments/results)
+
+## Track 1b results
+
+| System and evaluation scope | Train nDCG@10 | Dev nDCG@10 |
+| --- | ---: | ---: |
+| Official BM25 reference, 13-domain macro | 0.1024 | 0.1177 |
+| Tuned BM25, 13-domain macro | 0.1796 | 0.1898 |
+| BM25 + BGE + Qwen reranker, Economics only | 0.2098 | 0.2196 |
+
+The tuned BM25 macro averages come from 26 historical train and dev rows. The advanced system also has a seven-domain dev comparison with fixed settings. The Economics pilot and the 13-domain macro measure different query sets. [Tuned BM25 result rows](https://github.com/MennaTawfik12/reteco-1/blob/90b116b23e0277743da4d6041fb7adf32644dc1e/results/final_bm25_k1_18_b07_1b_only.csv) · [Current Track 1b experiments](https://github.com/MennaTawfik12/reteco-1/tree/1b-query-rank)
+
+## Data, evaluation and submission
+
+The experiments use RETECO-SemEval2027 v1.1 and the organizers’ starter kit at `7ee8acf`. Rankings use the official corpus, and scoring uses the released train and dev judgments. The public scores above are train and dev results. The registration receipt and official leaderboard results are pending documentation here. [Dataset](https://huggingface.co/datasets/DataScience-UIBK/RETECO-SemEval2027) · [Starter kit](https://github.com/DataScienceUIBK/RETECO/tree/7ee8acf) · [Participation guide](https://datascienceuibk.github.io/RETECO/participate.html)
+
 ## Team and contributions
- 
-| Member | Sub-track | Parts owned (code, experiments) |
-|---|---|---|
-| Rodina Essam | 1a | Official BM25 baseline and tuned BM25: reproduction of the official baseline, the `k1`/`b` parameter sweep and the HTML-stripping variants, and the all-domain BM25 runs. |
-| Menna Allah Tawfik | 1a | Dense retrieval: E5 exploration (not selected), chunked BGE-small, the choice of chunk size, document cleaning and query prefix, and the all-domain BGE runs. |
-| **TODO:** 1b member | 1b | **TODO:** e.g. the 1b query-rewriting experiments |
-| **TODO:** 1b member | 1b | **TODO:** e.g. the cross-encoder reranking and fusion experiments |
- 
-## Status
- 
-- 1a: experiments, ablations and error analysis are done; documentation and clean-environment test are in progress.
-- 1b: baseline fixed and verified, query and reranking experiments done on economics; all-domain runs and error analysis are pending.
-- Test-set predictions for the official leaderboard will be added once the organizers publish the submission format and the evaluation period opens.
- 
+
+| Member | Technical contributions |
+| --- | --- |
+| Rodina Essam Fawzy | Reproduced the Track 1a official BM25 baseline. Ran BM25 parameter and HTML-processing comparisons and the all-domain BM25 experiments. |
+| Menna Allah Tawfik | Explored dense retrievers for Track 1a and implemented chunked BGE-small. Tested chunk size, cleaning, and the query prefix, and ran the all-domain BGE experiments. |
+| Maisan Ahmed | Worked on the reasoning-step representation and corpus preparation for Track 1b step-wise retrieval. |
+| Nada Alaa Eldin | Ran Track 1b BM25 parameter comparisons and ranking experiments, compared ranking alternatives, and generated the recorded tuned BM25 runs. |
+
+The paper appendix records the team’s individual contributions. External models, libraries and adapted starter-kit code are identified in the branch documentation and source.
+
+## AI assistance
+
+AI assistants helped with experiment design, model discovery, drafting and debugging scripts, repository review, and editing the documentation and paper. The team is responsible for running the experiments, checking the results, and explaining the submitted work.
