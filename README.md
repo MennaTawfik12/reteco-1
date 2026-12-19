@@ -1,49 +1,132 @@
-#  Cloud Deployment and Startup System Design
+# AskBase: RETECO cloud deployment bonus
 
-This branch is (built on `task1a-bm25-experiments`).
+AskBase is a prototype for searching Economics passages. It reuses the
+chunked BGE-small retriever from RETECO Track 1a. When dense search is
+disabled for requests, busy, or times out, the app can answer using tuned
+BM25. The interface shows which retriever answered and the time reported
+by the app.
 
+This branch is based on `task1a-bm25-experiments`. The local Docker build,
+BGE search, and BM25 fallback have been demonstrated. Cloud Run deployment
+and cloud load testing are pending.
 
-## What it is
-A hypothetical startup, serving economics passage search.
-The RETECO retrieval model (BGE-small dense retriever, chunked) is one
-component. BM25 is the fallback when the model is down, busy or slow.
+## Repository layout
 
-## Layout
-- `app/`      build_index.py, search.py (model + fallback + cache), api.py (FastAPI)
-- `loadtest/` Locust scripts, step/failure test scripts, raw CSV data, HTML reports, plots
-- `deploy/`   Dockerfile and cloud deployment files (coming)
-- `docs/`     architecture diagram, design document, business plan (coming)
+| Path | Purpose |
+|---|---|
+| `app/api.py` | FastAPI endpoints and the AskBase web interface |
+| `app/search.py` | BGE search, BM25 fallback, caching, and model concurrency limits |
+| `app/build_index.py` | Builds the Economics embedding index |
+| `app/static/` | AskBase frontend |
+| `Dockerfile` | Builds the CPU inference container |
+| `requirements-docker.txt` | Pinned dependencies for the container build |
+| `.dockerignore` | Excludes local files from the Docker build context |
+| `loadtest/` | Locust scripts, raw results, and local failure-test evidence |
 
-## Run locally (from the repo root)
+## Run locally with Docker
+
+Run these commands from the repository root on the machine that has the
+Economics corpus and index:
+
 ```bash
-python -m venv .venv312 && source .venv312/Scripts/activate
-pip install fastapi uvicorn sentence-transformers numpy locust pandas matplotlib
-python app/build_index.py                      # once, ~15 min
-uvicorn api:app --app-dir app --port 8000
+ls reteco_data/track1_tempo/economics/documents.jsonl \
+   index/economics/embeddings.npy \
+   index/economics/chunk_docs.npy \
+   index/economics/doc_ids.json
 ```
-Endpoints: `/health`, `/ready`, `/search?q=...`, `/metrics`,
-`POST /admin/model?state=on|off&token=...` (failure test switch).
 
-Useful settings (environment variables): `CACHE_SIZE`, `MODEL_SLOTS`,
-`SLOT_WAIT`, `DENSE_TIMEOUT`, `TORCH_THREADS`, `MODEL_OFF`, `ADMIN_TOKEN`.
+If the corpus is present and the index is missing, activate the project
+environment and build the index once:
 
-## Load tests
 ```bash
-CACHE_SIZE=0 uvicorn api:app --app-dir app --port 8000   # cache off = honest capacity
-python loadtest/make_queries.py                          # dev queries -> loadtest/queries.txt
+python app/build_index.py
+```
+
+The Docker build copies the Economics corpus and index from the local
+build context. A fresh clone needs those files before building.
+
+```bash
+docker build -t reteco-app .
+docker run --rm -p 127.0.0.1:8000:8000 reteco-app
+```
+
+Open `http://localhost:8000` and search for an Economics question. In a
+second terminal, you can check the API directly:
+
+```bash
+curl -fsS http://localhost:8000/health
+curl -fsS -G --data-urlencode "q=What causes inflation in an economy?" \
+  http://localhost:8000/search
+```
+
+The search response identifies the retriever in `answered_by`. The API
+also exposes `/ready` and `/metrics`.
+
+## Demonstrate the BM25 fallback
+
+Start a second container with BGE disabled for requests:
+
+```bash
+docker run --rm -e MODEL_OFF=1 \
+  -p 127.0.0.1:8001:8000 reteco-app
+```
+
+Open `http://localhost:8001` and submit the same query. The interface
+should show **Backup: BM25**.
+
+In the recorded local demo, the inflation query returned results in
+**533 ms with BGE-small** and **98 ms with BM25**. These are individual
+response times displayed by the app. The current container still loads
+the BGE weights during startup in `MODEL_OFF` mode. Starting the service
+when those weights fail to load is a separate test.
+
+## Local load and failure tests
+
+With Locust installed in the project environment, generate the query
+list and run the stepped test against the local service:
+
+```bash
+python loadtest/make_queries.py
 bash loadtest/step_test.sh http://127.0.0.1:8000 run1 "5 10 20 40"
-bash loadtest/failure_test.sh http://127.0.0.1:8000 failure 5
 ```
 
-## Results so far (local rehearsal, single instance)
-| Users | p95 | Fallback rate |
-|---|---|---|
-| 5  | 830 ms  | 0.5% |
-| 10 | 1100 ms | 6.9% |
+The following results come from the recorded local single-instance
+rehearsal.
 
-Failure test (model switched off for 60 s): 0 failed requests of 625;
-fallback served all answers during the outage. Cloud results: TBD.
+| Concurrent users | p95 response time | Fallback rate |
+|---:|---:|---:|
+| 5 | 830 ms | 0.5% |
+| 10 | 1,100 ms | 6.9% |
 
-## Not committed
-`index/` (embeddings, ~200 MB) and `.venv312/`. The index is rebuilt with
-`app/build_index.py`. The dataset comes from `reteco_data/`.
+In a separate 180-second failure rehearsal, the model was switched off
+for 60 seconds. Locust recorded **625 requests and zero failures**
+across the full test. BM25 served the requests during the model-off
+interval. The [raw test artifacts](loadtest/) are in the repository.
+
+The existing admin switch is for the local demo. Secure or disable it
+before exposing the service publicly. Report HTTP errors and successful
+BM25 fallbacks separately when measuring cloud capacity.
+
+## Cloud Run deployment plan
+
+1. Verify that BM25 starts independently when BGE fails to load.
+2. Deploy a private Cloud Run revision and set its container port to
+   `8000`, matching the current Dockerfile.
+3. Check `/health` and `/search` on the deployed service. Repeat the
+   model-off demo and confirm that BM25 still returns results.
+4. Run stepped Locust tests against the deployment. Report the highest
+   sustained concurrency at a stated p95 latency target and under 1%
+   HTTP errors. Save the raw CSVs, graphs, and dashboard screenshots.
+5. Use the cloud test results in the bonus design report to calculate
+   cost per 1,000 successful requests and compare it with the proposed
+   AskBase pricing.
+
+See the [Cloud Run deployment documentation](https://docs.cloud.google.com/run/docs/deploying)
+for the deployment procedure.
+
+## Generated files
+
+`index/`, `reteco_data/`, and local virtual environments stay outside
+Git. Build the index with `app/build_index.py` using the Economics
+corpus under `reteco_data/`. Keep the load-test scripts and evidence in
+`loadtest/`.
