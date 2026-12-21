@@ -1,4 +1,4 @@
-"""Build a reproducible dev-set error analysis for the three RETECO 1a systems."""
+"""Build a reproducible dev-set error analysis."""
 
 import html
 import json
