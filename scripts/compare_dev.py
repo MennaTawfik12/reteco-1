@@ -1,9 +1,5 @@
 """
-Compare plain BGE DEV runs with the temporal-reranked DEV runs (no LLM needed).
-
-Run from the repo root:
-    python scripts/compare_dev.py            # penalty 0.50
-    python scripts/compare_dev.py --penalty 0.3
+Compare plain BGE DEV runs with the temporal-reranked DEV runs (no LLM ).
 """
 
 import argparse
