@@ -250,7 +250,7 @@ The [main README](https://github.com/MennaTawfik12/reteco-1/blob/main/README.md#
 
 | Member | Parts owned (code, experiments) |
 |---|---|
-| Rodina Essam Fawzy | Official BM25 baseline and tuned BM25 (`src/retrievers.py`, `configs/bm25_*`): reproduction of the official baseline, the `k1`/`b` parameter sweep and the HTML-stripping variants on economics, and the all-domain BM25 runs. |
-| Menna Allah Tawfik | Dense retrieval (`src/dense_retriever.py`, `configs/bge_*`): E5 exploration (`intfloat/e5-small-v2`, not selected), chunked BGE-small, the choice of chunk size, document cleaning and query prefix, and the all-domain BGE runs. |
+| Rodina Essam Fawzy | Official BM25 baseline and tuned BM25 (`src/retrievers.py`, `configs/bm25_*`): reproduction of the official baseline, the `k1`/`b` parameter sweep and the HTML-stripping variants on economics, and the all-domain BM25 runs.E5 exploration (`intfloat/e5-small-v2`, not selected).|
+| Menna Allah Tawfik | Dense retrieval (`src/dense_retriever.py`, `configs/bge_*`): chunked BGE-small,  GTE exploration (not selecyed) ,the choice of chunk size, document cleaning and query prefix, and the all-domain BGE runs. |
 
 
