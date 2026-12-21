@@ -1,15 +1,9 @@
 """
-Run BGE temporal reranking across all 13 RETECO Track 1a domains.
-
 Phase 1: score BGE TRAIN runs for every domain using each candidate penalty.
 Selection: select ONE global penalty from TRAIN macro temporal nDCG@10.
            Penalty 0.0 (no reranking) is kept unless another penalty beats it
            by at least --min-gain.
 Phase 2: apply that penalty to each BGE DEV run and save separate TREC files.
-
-Resume: completed domain-level training/dev jobs are skipped. If interrupted
-during a domain, that domain is rerun. Delete runs/temporal_bge_progress.json
-whenever src/temporal_rerank.py changes, or old numbers will be reused.
 """
 
 import argparse
